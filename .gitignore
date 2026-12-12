@@ -9,3 +9,6 @@ build/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# the ffmpeg core is fetched at build time, not committed
+public/ffmpeg-core/

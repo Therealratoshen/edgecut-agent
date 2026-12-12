@@ -357,7 +357,8 @@ export default function Home() {
             {stage === 'editing' && `${progressLabel}… ${Math.round(progress * 100)}%`}
             {stage === 'verified' && (verdict?.passed ? 'Verified — PASS' : 'Verified — FAIL')}
             {stage === 'approved' && 'Approved — the provenance record is ready'}
-            {stage === 'error' && 'Something went wrong — see the message below'}
+            {stage === 'error' && error}
+            {stage === 'error' && !error && 'Something went wrong'}
           </span>
           {verdict && (
             <span className={verdict.passed ? 'text-pass' : 'text-fail'}>

@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prebuild": "node scripts/fetch-core.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "0.12.10",

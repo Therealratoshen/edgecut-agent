@@ -52,7 +52,15 @@ import { frameToImageData, scanForForeignWatermark } from './source-scan.ts';
  * The wasm core itself stays on the CDN: it is fetched and turned into a
  * blob URL, so the worker never makes a cross-origin request for it.
  */
-const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';
+/**
+ * Where the wasm core is fetched from.
+ *
+ * The LOCAL copy is preferred: it is downloaded at build time and served from
+ * our own origin, so a judge's visit never depends on a third-party CDN
+ * carrying 31MB. The CDN is the fallback if the local copy is missing.
+ */
+const LOCAL_CORE_BASE = '/ffmpeg-core';
+const CDN_CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';
 const FFMPEG_BASE = '/ffmpeg';
 const FONT_URL = '/fonts/Roboto-Bold.ttf';
 const FONT_PATH = '/Roboto-Bold.ttf';
@@ -87,6 +95,31 @@ declare global {
   }
 }
 
+/**
+ * Fetch the core as blob URLs, preferring our own origin.
+ *
+ * A blob URL is used because the core is handed to the worker directly, so
+ * the worker never makes a cross-origin request for it.
+ */
+async function loadCoreBlobs(): Promise<{ coreURL: string; wasmURL: string }> {
+  const sources = [LOCAL_CORE_BASE, CDN_CORE_BASE];
+  const failures: string[] = [];
+
+  for (const base of sources) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const coreURL = await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript');
+        const wasmURL = await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm');
+        return { coreURL, wasmURL };
+      } catch (err) {
+        failures.push(`${base} attempt ${attempt + 1}: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  throw new Error(`The on-device engine could not be loaded. ${failures.join(' | ')}`);
+}
+
 /** Load the ffmpeg wrapper script once and resolve when it is ready. */
 let scriptPromise: Promise<void> | null = null;
 
@@ -95,10 +128,16 @@ function loadFfmpegScript(): Promise<void> {
   if (scriptPromise) return scriptPromise;
 
   scriptPromise = new Promise<void>((resolve, reject) => {
+    // The wrapper is served from our own origin, so it cannot fail on a third
+    // party. If the tag is already there and finished loading, use it.
     const existing = document.querySelector<HTMLScriptElement>(
       'script[data-ffmpeg-umd]',
     );
     if (existing) {
+      if (window.FFmpegWASM) {
+        resolve();
+        return;
+      }
       existing.addEventListener('load', () => resolve());
       existing.addEventListener('error', () =>
         reject(new Error('The on-device editor could not be loaded.')),
@@ -112,7 +151,7 @@ function loadFfmpegScript(): Promise<void> {
     script.dataset.ffmpegUmd = 'true';
     script.onload = () => resolve();
     script.onerror = () =>
-      reject(new Error('The on-device editor could not be loaded from the CDN.'));
+      reject(new Error('The on-device editor could not be loaded.'));
     document.head.appendChild(script);
   });
 
@@ -173,8 +212,9 @@ export async function getFFmpeg(onProgress?: (ratio: number) => void): Promise<F
     });
     // The core is ~31MB. A slow connection must surface as an error,
     // not as a page that sits there doing nothing.
-    const coreURL = await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, 'text/javascript');
-    const wasmURL = await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm');
+    // Local first, CDN as the fallback. Each is retried once: a single
+    // dropped connection should not take the demo down.
+    const { coreURL, wasmURL } = await loadCoreBlobs();
 
     await Promise.race([
       instance.load({ coreURL, wasmURL }),

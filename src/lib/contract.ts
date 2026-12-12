@@ -43,6 +43,44 @@ export const MAX_ITERATIONS = 3;
 /** Caption styles the editor can actually render. */
 export const CAPTION_STYLES = ['bold-top', 'bold-center', 'lower-third'] as const;
 
+/**
+ * The caption styles the model may mean, spelled the way people write them.
+ *
+ * A model asked for one of three values will sometimes return 'bold_top' or
+ * 'center' or 'lower-third'. Rejecting the whole plan over a hyphen is
+ * needless — the intent is unambiguous. These map to the canonical value;
+ * anything NOT in this table still fails the enum, with the allowed values
+ * named in the error.
+ */
+const CAPTION_STYLE_ALIASES: Record<string, (typeof CAPTION_STYLES)[number]> = {
+  'bold-top': 'bold-top',
+  'bold_top': 'bold-top',
+  'boldtop': 'bold-top',
+  'bold-top-left': 'bold-top',
+  top: 'bold-top',
+  'bold-centre': 'bold-center',
+  'bold-center': 'bold-center',
+  'bold_center': 'bold-center',
+  'boldcenter': 'bold-center',
+  center: 'bold-center',
+  centre: 'bold-center',
+  middle: 'bold-center',
+  'lower-third': 'lower-third',
+  'lower_third': 'lower-third',
+  'lowerthird': 'lower-third',
+  'lower third': 'lower-third',
+  bottom: 'lower-third',
+  third: 'lower-third',
+  lower: 'lower-third',
+};
+
+/** Normalise a caption style, or return it unchanged so the enum rejects it. */
+function normaliseCaptionStyle(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const key = value.trim().toLowerCase();
+  return CAPTION_STYLE_ALIASES[key] ?? value;
+}
+
 /* ------------------------------------------------------------------ */
 /* EDIT PLAN — planner -> editor                                       */
 /* ------------------------------------------------------------------ */
@@ -62,7 +100,7 @@ const SegmentSchema = z.object({
 const CaptionSchema = z.object({
   t_s: z.number().min(0),
   text: z.string().min(1).max(160),
-  style: z.enum(CAPTION_STYLES),
+  style: z.preprocess(normaliseCaptionStyle, z.enum(CAPTION_STYLES)),
 });
 
 const FramingSchema = z.object({
