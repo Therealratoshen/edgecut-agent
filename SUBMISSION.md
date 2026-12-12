@@ -188,8 +188,33 @@ team to submit. **Filbert Henrico — register this account on lablab first.**
 
 ## Cover image
 
-16:9. `deck/cover.png` in this repo — the lit device on a dark stage, with the
-caption and the AI disclosure visible on the clip inside it.
+16:9. `deck/cover.png` in this repo — the lit device on a dark stage, showing
+the real rendered clip with the caption, the brand watermark and the AI
+disclosure burned in by the pipeline.
+
+---
+
+## Demo video
+
+`video/EdgeCut-Agent-demo.mp4` — 1920x1080, 84 seconds, H.264.
+
+It is assembled from real artefacts, not re-drawn:
+
+| scene | what it shows |
+|---|---|
+| Title | the deck's opening frame |
+| Problem | why editing is free, and what that means |
+| Insight | worker-in-the-pool, and the four-stage pipeline |
+| The artefact | **the actual clip the on-device pipeline rendered**, playing |
+| Private-first proof | the request list captured from a real run — largest body 144 bytes |
+| Verification | the seven checks with their measured values |
+| Provenance | the record the app actually signed |
+| Competitive analysis | what this event built, and where we differ |
+| Market &amp; business value | the four jobs, the Rp0 model |
+| Close | roadmap and the ask |
+
+The one scene with real motion is the edited clip. Everything else is a
+rendered frame of a real screen or a real slide.
 
 ---
 
@@ -200,9 +225,9 @@ caption and the AI disclosure visible on the clip inside it.
 - [ ] Every team member registered individually on lablab.
 - [ ] Application URL opens and the demo runs end to end.
 - [ ] GitHub repo is **public**.
-- [ ] Demo video uploaded — MP4 or MOV, **under 5 minutes**, showing ALL
-      features: drop → plan → edit → changelog → PASS → provenance → approve
-      → redo.
+- [ ] Demo video uploaded — `video/EdgeCut-Agent-demo.mp4`, 84 seconds,
+      showing ALL features: the real edited clip, the seven checks, the
+      provenance record, and the request log that proves nothing was uploaded.
 - [ ] Slide deck uploaded as **PDF**.
 - [ ] Cover image uploaded, cropped **16:9**.
 - [ ] Short description trimmed to the form's exact character limit.

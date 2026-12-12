@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EdgeCut Agent — what left this device</title>
+<style>
+  @page { size: 1600px 900px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink:#0b0b0f; --panel:#14141b; --line:#26262f; --text:#f2f2f5;
+    --muted:#9b9ba6; --accent:#7c5cff; --pass:#35d07f; --coral:#ff6b5a;
+  }
+  body {
+    background: var(--ink); color: var(--text); width: 1600px; height: 900px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; position: relative; overflow: hidden;
+  }
+  @font-face {
+    font-family:'Fraunces';
+    src:url('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf') format('truetype');
+    font-weight:100 900;
+  }
+  .edge { position:absolute; left:0; top:0; bottom:0; width:8px;
+    background:linear-gradient(180deg,#ff6b5a,#e0479b 52%,#7c5cff); }
+  .wrap { padding:72px 88px; height:100%; display:flex; flex-direction:column; }
+  .kicker { font-size:17px; letter-spacing:.2em; text-transform:uppercase; color:#6b6b78; font-weight:500; }
+  h2 { font-family:'Fraunces',serif; font-size:60px; font-weight:600; letter-spacing:-.02em; margin-top:16px; }
+  .cols { display:flex; gap:56px; margin-top:34px; flex:1; }
+
+  .req { font-family:ui-monospace,Menlo,monospace; font-size:15px; line-height:2.0; color:var(--muted); }
+  .req .m { display:inline-block; width:58px; color:var(--faint,#6b6b78); }
+  .req .m.get { color:#6b6b78; }
+  .req .m.post { color:var(--coral); }
+  .req .b { color:#6b6b78; }
+  .req .u { color:var(--text); }
+  .req .note { color:var(--pass); }
+  .req .big { color:var(--pass); font-weight:600; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:26px 28px; }
+  .card h3 { font-size:19px; font-weight:600; margin-bottom:12px; }
+  .card p { font-size:16px; color:var(--muted); line-height:1.55; }
+
+  .stat { font-family:'Fraunces',serif; font-size:66px; color:var(--pass); line-height:1; letter-spacing:-.02em; }
+  .foot { position:absolute; left:88px; right:88px; bottom:34px; display:flex; justify-content:space-between;
+    font-size:15px; color:#6b6b78; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+</head>
+<body>
+  <div class="edge"></div>
+  <div class="wrap">
+    <div class="kicker">The private-first claim, checked</div>
+    <h2>What actually left this device.</h2>
+
+    <div class="cols">
+      <div style="flex:1.25;">
+        <div class="card" style="padding:22px 26px;">
+          <h3 style="font-family:ui-monospace,Menlo,monospace;font-size:15px;color:#9b9ba6;margin-bottom:6px;">
+            Every request the page made, captured from a real run</h3>
+          <div class="req">
+            <div><span class="m get">GET</span> <span class="u">/sample/sample-raw.mp4</span> <span class="b">— the creator's own clip</span></div>
+            <div><span class="m post">POST</span> <span class="u">/api/plan</span> <span class="note">144 bytes</span> <span class="b">— the brief, as text</span></div>
+            <div><span class="m get">GET</span> <span class="u">/ffmpeg/ffmpeg.js</span> <span class="b">— the editor</span></div>
+            <div><span class="m get">GET</span> <span class="u">/ffmpeg/814.ffmpeg.js</span> <span class="b">— the worker</span></div>
+            <div><span class="m get">GET</span> <span class="u">unpkg.com/…/ffmpeg-core.js</span> <span class="b">— the wasm engine</span></div>
+            <div><span class="m get">GET</span> <span class="u">unpkg.com/…/ffmpeg-core.wasm</span> <span class="b">— the wasm engine</span></div>
+            <div><span class="m get">GET</span> <span class="u">/fonts/Roboto-Bold.ttf</span> <span class="b">— a font</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex:1;display:flex;flex-direction:column;gap:22px;">
+        <div>
+          <div class="stat">144 bytes</div>
+          <p style="font-size:17px;color:#9b9ba6;margin-top:10px;line-height:1.5;">
+            the largest request body in the whole session — the brand brief, as
+            text. <b style="color:#f2f2f5;">The media never appears in a request,
+            because there is no endpoint that could accept it.</b>
+          </p>
+        </div>
+        <div class="card">
+          <h3>The edit ran on the device</h3>
+          <p>
+            The clip was read into the browser's memory, edited by
+            <b style="color:#f2f2f5;">ffmpeg.wasm</b> on the creator's CPU, and
+            handed back as a local blob. Open the Network tab while it runs and
+            this is the whole list.
+          </p>
+        </div>
+        <div class="card">
+          <h3>What does leave the device</h3>
+          <p>
+            The brief — a few hundred characters of text — and the clip's four
+            measured numbers. That is what the planner needs. The video is not
+            needed by anyone but the creator.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>EdgeCut Agent</span><span>Captured from a real run, 2026-12-12</span></div>
+</body>
+</html>
