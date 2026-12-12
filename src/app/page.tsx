@@ -510,7 +510,7 @@ export default function Home() {
         <section className="space-y-5">
           {/* the plan */}
           {plan && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="plan" className="rounded-xl border border-line bg-panel p-5">
               <Step n={4} title="The edit plan" />
               <p className="mt-3 text-sm text-muted">{describePlan(plan)}</p>
               {planMeta && (
@@ -530,7 +530,7 @@ export default function Home() {
 
           {/* the output */}
           {outputUrl && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="output" className="rounded-xl border border-line bg-panel p-5">
               <Step n={5} title="The result, rendered here" />
               <div className="mt-4 overflow-hidden rounded-lg border border-line bg-black">
                 <video
@@ -566,7 +566,7 @@ export default function Home() {
 
           {/* the changelog */}
           {changelog && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="changelog" className="rounded-xl border border-line bg-panel p-5">
               <Step n={6} title="What the agent changed" />
               <ul className="mt-3 space-y-2">
                 {changelog.changes.map((change, i) => (
@@ -592,7 +592,7 @@ export default function Home() {
                 verdict.passed ? 'border-pass/40 bg-pass/5' : 'border-fail/40 bg-fail/5'
               }`}
             >
-              <div className="flex items-center justify-between gap-3">
+              <div id="verification" className="flex items-center justify-between gap-3">
                 <Step n={7} title="Deterministic verification" />
                 <span
                   className={`rounded-full px-2.5 py-1 text-xs font-medium ${
@@ -629,7 +629,7 @@ export default function Home() {
 
           {/* the disclosure */}
           {outputUrl && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="disclosure" className="rounded-xl border border-line bg-panel p-5">
               <Step n={8} title="The AI disclosure" />
               <p className="mt-3 text-sm leading-relaxed text-muted">
                 Every frame carries{' '}
@@ -650,7 +650,7 @@ export default function Home() {
 
           {/* the gate */}
           {verdict && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="gate" className="rounded-xl border border-line bg-panel p-5">
               <Step n={9} title="The human gate" />
               <p className="mt-3 text-xs text-muted">
                 Iteration {iteration} of {MAX_ITERATIONS}. The creator approves
@@ -685,7 +685,7 @@ export default function Home() {
 
           {/* the provenance */}
           {provenance && (
-            <div className="rounded-xl border border-line bg-panel p-5">
+            <div id="provenance" className="rounded-xl border border-line bg-panel p-5">
               <Step n={10} title="The provenance record" />
               <pre className="mt-3 max-h-72 overflow-auto rounded-lg border border-line bg-ink p-3 font-mono text-[11px] leading-relaxed text-muted">
                 {provenanceToJson(provenance)}
