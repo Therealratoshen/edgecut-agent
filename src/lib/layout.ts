@@ -2,8 +2,10 @@
  * Layout — where every piece of on-screen text lands.
  *
  * This module computes the geometry of captions, the watermark and the AI
- * disclosure on the 1080x1920 frame. It is the single source of truth for
- * that geometry, and it is deliberately pure: no canvas, no ffmpeg, no DOM.
+ * disclosure on the 1080x1920 frame. It is deliberately pure: no canvas, no
+ * ffmpeg, no DOM. The only thing it asks the outside world is the measured
+ * width of a string, which comes from the same font file the renderer burns
+ * in — so the layout and the render agree.
  *
  * Why it is separated from the renderer: the verifier has to check the safe
  * zone, and a check that shares code with the thing it checks proves
@@ -17,6 +19,7 @@ import {
   TARGET_WIDTH,
   type EditPlan,
 } from './contract.ts';
+import { fitFontSize, measureTextWidth } from './text-metrics.ts';
 
 export interface Rect {
   x: number;
@@ -95,28 +98,44 @@ export interface TextBlock {
   t_s: number;
   /** How long it stays, in seconds. */
   duration_s: number;
+  /** The font size this block is actually rendered at. */
+  fontSize: number;
 }
 
-/** Font size for a caption at 1080 wide. */
+/** Nominal font size for a caption at 1080 wide. */
 const CAPTION_FONT_SIZE = 64;
 const WATERMARK_FONT_SIZE = 34;
 const DISCLOSURE_FONT_SIZE = 30;
 
 /**
- * Approximate the rendered width of a string.
+ * Line height as a multiple of the font size.
  *
- * This is an estimate, not a measurement — the real measurement happens in the
- * browser when the text is drawn to a canvas. The estimate exists so the
- * layout can place a box around the text before anything is rendered.
+ * Measured against Roboto Bold: at fontsize=64 the cap height is 46px and a
+ * descender adds roughly 13px, so 1.25em of line box holds the glyphs with
+ * room to spare.
  */
-function estimateWidth(text: string, fontSize: number): number {
-  // A bold sans-serif averages roughly 0.58em per character for mixed case.
-  return Math.ceil(text.length * fontSize * 0.58);
-}
+const LINE_HEIGHT_RATIO = 1.35;
 
-/** Wrap a caption onto at most two lines, breaking on words. */
+/**
+ * ffmpeg's drawtext y is the TOP of the glyph box, not the baseline.
+ *
+ * Measured: fontfile=Roboto-Bold.ttf, fontsize=64, y=500 puts the ink in
+ * rows 500..545. An earlier version assumed a baseline and added an 0.8em
+ * ascent offset, which pushed every caption and the AI disclosure down into
+ * the unsafe margin — and the verifier caught it, correctly, at 5.8% of text
+ * outside the safe area.
+ */
+const GLYPH_TOP_INSET = 1;
+
+/** Horizontal padding inside a caption's background box. */
+const CAPTION_PAD_X = 24;
+const CAPTION_PAD_Y = 14;
+
+/**
+ * Wrap a caption onto at most two lines, breaking on words.
+ */
 function wrap(text: string, maxWidth: number, fontSize: number): string[] {
-  if (estimateWidth(text, fontSize) <= maxWidth) return [text];
+  if (measureTextWidth(text, fontSize) <= maxWidth) return [text];
 
   const words = text.split(/\s+/);
   const lines: string[] = [];
@@ -124,7 +143,7 @@ function wrap(text: string, maxWidth: number, fontSize: number): string[] {
 
   for (const word of words) {
     const candidate = current ? `${current} ${word}` : word;
-    if (estimateWidth(candidate, fontSize) <= maxWidth || !current) {
+    if (measureTextWidth(candidate, fontSize) <= maxWidth || !current) {
       current = candidate;
     } else {
       lines.push(current);
@@ -136,19 +155,28 @@ function wrap(text: string, maxWidth: number, fontSize: number): string[] {
 }
 
 /**
- * Where a caption of the given style sits.
+ * Where a caption of the given style sits, and how big it is.
+ *
+ * The font size is chosen so the longest line fits the safe area's width. A
+ * caption that does not fit is shrunk, not clipped.
  */
-export function captionRect(
+export function captionLayout(
   text: string,
   style: 'bold-top' | 'bold-center' | 'lower-third',
   safeZonePct: number = SAFE_MARGIN_PCT,
-): Rect {
+): { rect: Rect; fontSize: number; lines: string[] } {
   const safe = safeArea(safeZonePct);
-  const lines = wrap(text, safe.width, CAPTION_FONT_SIZE);
-  const lineHeight = Math.round(CAPTION_FONT_SIZE * 1.25);
-  const textWidth = Math.max(...lines.map((l) => estimateWidth(l, CAPTION_FONT_SIZE)));
-  const boxWidth = Math.min(safe.width, textWidth + 48);
-  const boxHeight = lines.length * lineHeight + 28;
+
+  // Leave room for the background box's own padding.
+  const usableWidth = safe.width - CAPTION_PAD_X * 2;
+
+  const fontSize = fitFontSize(text, CAPTION_FONT_SIZE, usableWidth);
+  const lines = wrap(text, usableWidth, fontSize);
+
+  const textWidth = Math.max(...lines.map((l) => measureTextWidth(l, fontSize)));
+  const boxWidth = Math.min(safe.width, textWidth + CAPTION_PAD_X * 2);
+  const lineHeight = Math.round(fontSize * LINE_HEIGHT_RATIO);
+  const boxHeight = lines.length * lineHeight + CAPTION_PAD_Y * 2;
 
   let y: number;
   switch (style) {
@@ -165,24 +193,32 @@ export function captionRect(
   }
 
   return {
-    x: Math.round((TARGET_WIDTH - boxWidth) / 2),
-    y: Math.round(y),
-    width: boxWidth,
-    height: boxHeight,
+    rect: {
+      x: Math.round((TARGET_WIDTH - boxWidth) / 2),
+      y: Math.round(y),
+      width: boxWidth,
+      height: boxHeight,
+    },
+    fontSize,
+    lines,
   };
 }
 
 /**
  * Where the watermark sits.
  */
-export function watermarkRect(
+export function watermarkLayout(
   text: string,
   position: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left',
   safeZonePct: number = SAFE_MARGIN_PCT,
-): Rect {
+): { rect: Rect; fontSize: number } {
   const safe = safeArea(safeZonePct);
-  const width = Math.min(safe.width, estimateWidth(text, WATERMARK_FONT_SIZE) + 36);
-  const height = WATERMARK_FONT_SIZE + 28;
+  const fontSize = Math.min(
+    WATERMARK_FONT_SIZE,
+    fitFontSize(text, WATERMARK_FONT_SIZE, safe.width - 40, 16),
+  );
+  const width = Math.min(safe.width, measureTextWidth(text, fontSize) + 36);
+  const height = Math.round(fontSize * LINE_HEIGHT_RATIO) + 16;
 
   let x: number;
   let y: number;
@@ -206,7 +242,7 @@ export function watermarkRect(
       break;
   }
 
-  return { x: Math.round(x), y: Math.round(y), width, height };
+  return { rect: { x: Math.round(x), y: Math.round(y), width, height }, fontSize };
 }
 
 /**
@@ -216,18 +252,25 @@ export function watermarkRect(
  * present on every frame — a first-frame-only burn-in dies on a re-crop, and
  * a screenshot of any other frame would carry no disclosure.
  */
-export function disclosureRect(safeZonePct: number = SAFE_MARGIN_PCT): Rect {
+export function disclosureLayout(safeZonePct: number = SAFE_MARGIN_PCT): {
+  rect: Rect;
+  fontSize: number;
+} {
   const safe = safeArea(safeZonePct);
-  const width = Math.min(
-    safe.width,
-    estimateWidth(DISCLOSURE_BURN_IN, DISCLOSURE_FONT_SIZE) + 36,
+  const fontSize = Math.min(
+    DISCLOSURE_FONT_SIZE,
+    fitFontSize(DISCLOSURE_BURN_IN, DISCLOSURE_FONT_SIZE, safe.width - 40, 16),
   );
-  const height = DISCLOSURE_FONT_SIZE + 22;
+  const width = Math.min(safe.width, measureTextWidth(DISCLOSURE_BURN_IN, fontSize) + 36);
+  const height = Math.round(fontSize * LINE_HEIGHT_RATIO) + 12;
   return {
-    x: Math.round((TARGET_WIDTH - width) / 2),
-    y: safe.y + safe.height - height,
-    width,
-    height,
+    rect: {
+      x: Math.round((TARGET_WIDTH - width) / 2),
+      y: safe.y + safe.height - height,
+      width,
+      height,
+    },
+    fontSize,
   };
 }
 
@@ -241,35 +284,45 @@ export function buildTextBlocks(plan: EditPlan): TextBlock[] {
   const blocks: TextBlock[] = [];
 
   for (const caption of plan.captions) {
+    const { rect, fontSize } = captionLayout(
+      caption.text,
+      caption.style,
+      plan.framing.safe_zone_pct,
+    );
     blocks.push({
       text: caption.text,
-      rect: captionRect(caption.text, caption.style, plan.framing.safe_zone_pct),
+      rect,
       role: 'caption',
       t_s: caption.t_s,
       duration_s: 4.0,
+      fontSize,
     });
   }
 
   if (plan.watermark.enabled && plan.watermark.text.trim()) {
+    const { rect, fontSize } = watermarkLayout(
+      plan.watermark.text,
+      plan.watermark.position,
+      plan.framing.safe_zone_pct,
+    );
     blocks.push({
       text: plan.watermark.text,
-      rect: watermarkRect(
-        plan.watermark.text,
-        plan.watermark.position,
-        plan.framing.safe_zone_pct,
-      ),
+      rect,
       role: 'watermark',
       t_s: 0,
       duration_s: Number.POSITIVE_INFINITY,
+      fontSize,
     });
   }
 
+  const disclosure = disclosureLayout(plan.framing.safe_zone_pct);
   blocks.push({
     text: DISCLOSURE_BURN_IN,
-    rect: disclosureRect(plan.framing.safe_zone_pct),
+    rect: disclosure.rect,
     role: 'disclosure',
     t_s: 0,
     duration_s: Number.POSITIVE_INFINITY,
+    fontSize: disclosure.fontSize,
   });
 
   return blocks;
@@ -281,7 +334,10 @@ export function buildTextBlocks(plan: EditPlan): TextBlock[] {
  * Weighted by area, because a big caption out of the safe zone matters more
  * than a small one. Zero means every block is inside.
  */
-export function textOutsideSafeArea(blocks: TextBlock[], safeZonePct: number = SAFE_MARGIN_PCT): number {
+export function textOutsideSafeArea(
+  blocks: TextBlock[],
+  safeZonePct: number = SAFE_MARGIN_PCT,
+): number {
   let totalArea = 0;
   let outsideArea = 0;
 
@@ -293,4 +349,22 @@ export function textOutsideSafeArea(blocks: TextBlock[], safeZonePct: number = S
 
   if (totalArea <= 0) return 0;
   return outsideArea / totalArea;
+}
+
+/**
+ * The drawtext offsets for a block.
+ *
+ * ffmpeg's drawtext x/y is the LEFT BASELINE. The layout rect is a box with
+ * padding, so the baseline has to be pulled up by the ascent and in by the
+ * padding to land the glyphs inside the box.
+ */
+export function drawtextPosition(block: TextBlock): { x: number; y: number } {
+  const isCaption = block.role === 'caption';
+  const padX = isCaption ? CAPTION_PAD_X : 18;
+  const padY = isCaption ? CAPTION_PAD_Y : 8;
+  return {
+    // The 1px accounts for the font's own left side bearing.
+    x: block.rect.x + padX + GLYPH_TOP_INSET,
+    y: block.rect.y + padY,
+  };
 }

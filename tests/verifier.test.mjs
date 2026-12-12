@@ -13,19 +13,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  checkAll,
-  verify,
-  ALL_CHECK_IDS,
-} from '../src/lib/verifier.ts';
+import { checkAll, verify, ALL_CHECK_IDS } from '../src/lib/verifier.ts';
 
-/** A set of facts that passes every check. */
+/**
+ * A set of facts that passes every check.
+ *
+ * Note `hasForeignWatermark: false`. A foreign platform watermark is a
+ * DEFECT and the brand watermark is WANTED — opposite facts, opposite names.
+ */
 function goodFacts() {
   return {
     width: 1080,
     height: 1920,
     durationSeconds: 15,
-    hasWatermark: false,
+    hasForeignWatermark: false,
+    hasBrandWatermark: true,
     hasLetterbox: false,
     textOutsideSafeZone: 0,
     hasDisclosure: true,
@@ -87,12 +89,20 @@ test('MUTANT safe_zone: text outside the safe area is rejected', () => {
   assert.equal(verdictOf(result.checks, 'safe_zone'), 'fail');
 });
 
-test('MUTANT watermark: a foreign platform watermark is rejected', () => {
+test('MUTANT brand_watermark: a missing brand watermark is rejected', () => {
   const facts = goodFacts();
-  facts.hasWatermark = true;
+  facts.hasBrandWatermark = false;
   const result = verify(facts);
   assert.equal(result.passed, false);
-  assert.equal(verdictOf(result.checks, 'watermark'), 'fail');
+  assert.equal(verdictOf(result.checks, 'brand_watermark'), 'fail');
+});
+
+test('MUTANT foreign_watermark: a foreign platform watermark is rejected', () => {
+  const facts = goodFacts();
+  facts.hasForeignWatermark = true;
+  const result = verify(facts);
+  assert.equal(result.passed, false);
+  assert.equal(verdictOf(result.checks, 'foreign_watermark'), 'fail');
 });
 
 test('MUTANT letterbox: black bars are rejected', () => {
@@ -127,6 +137,25 @@ test('MUTANT disclosure: a clip with no AI disclosure is rejected', () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* The two watermark facts are opposites. Conflating them is a bug.    */
+/* ------------------------------------------------------------------ */
+
+test('a brand watermark present and a foreign watermark absent both pass', () => {
+  const facts = goodFacts();
+  facts.hasBrandWatermark = true;
+  facts.hasForeignWatermark = false;
+  assert.equal(verify(facts).passed, true);
+});
+
+test('the brand watermark and the foreign watermark are separate checks', () => {
+  const facts = goodFacts();
+  facts.hasBrandWatermark = false;
+  const result = verify(facts);
+  assert.equal(verdictOf(result.checks, 'brand_watermark'), 'fail');
+  assert.equal(verdictOf(result.checks, 'foreign_watermark'), 'pass');
+});
+
+/* ------------------------------------------------------------------ */
 /* The unknown case. An unmeasured fact is NOT a pass.                 */
 /* ------------------------------------------------------------------ */
 
@@ -151,10 +180,32 @@ test('every fact left unmeasured blocks the verdict', () => {
 
 test('a null fact is treated as unmeasured, not as false', () => {
   const facts = goodFacts();
-  facts.hasWatermark = null;
+  facts.hasForeignWatermark = null;
   const result = verify(facts);
-  const check = result.checks.find((c) => c.id === 'watermark');
+  const check = result.checks.find((c) => c.id === 'foreign_watermark');
   assert.equal(check.unverifiable, true);
+});
+
+/**
+ * The case that bit us once: a foreign watermark cannot be measured on the
+ * device, so it is unverifiable. It must not be reported as a blocking
+ * failure, and it must not be reported as a pass either — it is reported as
+ * unknown, in a headline that says so.
+ */
+test('an unmeasurable check blocks and is named, never silently passed', () => {
+  const facts = goodFacts();
+  facts.hasForeignWatermark = null;
+  const result = verify(facts);
+
+  // It BLOCKS: an unmeasured check is never a pass.
+  assert.equal(result.passed, false);
+  assert.equal(result.blocking.length, 0, 'it is not reported as a defect');
+  assert.equal(result.unverifiable.length, 1);
+  assert.equal(result.unverifiable[0].id, 'foreign_watermark');
+
+  // And the headline says WHY, so it is not mistaken for a broken clip.
+  assert.match(result.headline, /could not be measured/);
+  assert.match(result.headline, /never a pass/);
 });
 
 /* ------------------------------------------------------------------ */
@@ -165,10 +216,10 @@ test('the headline names one defect, not a list of six', () => {
   const facts = goodFacts();
   facts.width = 1920;
   facts.height = 1080;
-  facts.hasWatermark = true;
+  facts.hasForeignWatermark = true;
   const result = verify(facts);
   assert.equal(result.passed, false);
-  assert.ok(!result.headline.includes('watermark'), 'the headline should lead with the first defect');
+  assert.ok(!result.headline.includes('foreign_watermark'), 'the headline should lead with the first defect');
   assert.ok(result.headline.length > 0);
 });
 

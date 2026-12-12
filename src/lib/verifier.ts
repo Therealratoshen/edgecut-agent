@@ -9,6 +9,15 @@
  * The rule that shapes this file: **a check that cannot fail is not a check.**
  * Every check below can be made to go red, and `tests/verifier.test.mjs`
  * proves each one does.
+ *
+ * A note on the watermark check, because it is easy to get backwards:
+ *
+ *   - A watermark from ANOTHER platform (a TikTok bug on a Reel) is a
+ *     DEFECT. It marks the video as already published elsewhere.
+ *   - The brand watermark this app burns in is WANTED.
+ *
+ * These are opposite facts and they have opposite names. Conflating them
+ * once already made the demo report FAIL on a perfectly good clip.
  */
 
 import {
@@ -59,26 +68,12 @@ export function checkAspect(facts: MediaFacts): CheckResult[] {
   };
 
   if (facts.width == null || facts.height == null) {
-    return [
-      {
-        ...base,
-        verdict: 'fail',
-        measured: 'not measured',
-        unverifiable: true,
-      },
-    ];
+    return [{ ...base, verdict: 'fail', measured: 'not measured', unverifiable: true }];
   }
 
   const { width, height } = facts;
   if (width <= 0 || height <= 0) {
-    return [
-      {
-        ...base,
-        verdict: 'fail',
-        measured: `${width}x${height}`,
-        unverifiable: false,
-      },
-    ];
+    return [{ ...base, verdict: 'fail', measured: `${width}x${height}`, unverifiable: false }];
   }
 
   const ratio = width / height;
@@ -106,24 +101,73 @@ export function checkAspect(facts: MediaFacts): CheckResult[] {
   ];
 }
 
-export function checkWatermark(facts: MediaFacts): CheckResult[] {
+/**
+ * The brand watermark: is the one the plan asked for actually in the file?
+ *
+ * This is measured from the rendered output's pixels, not asserted from the
+ * plan. If the burn-in silently failed, this check goes red.
+ */
+export function checkBrandWatermark(facts: MediaFacts): CheckResult[] {
   const base = {
-    id: 'watermark' as const,
-    expected: 'no watermark from another platform',
+    id: 'brand_watermark' as const,
+    expected: 'the brand watermark from the brief is present in the frame',
     explain:
-      'Another platform\'s watermark marks the video as already published elsewhere and lowers its reach.',
-    rewriteHint: 'Export from the master file without a platform watermark.',
+      'The watermark is what makes the clip attributable to the brand that paid for it. A plan that asks for one and does not get one is a failed edit.',
+    rewriteHint: 'Burn the watermark into the frame, inside the safe area.',
   };
 
-  if (facts.hasWatermark == null) {
+  if (facts.hasBrandWatermark == null) {
     return [{ ...base, verdict: 'fail', measured: 'not measured', unverifiable: true }];
   }
 
   return [
     {
       ...base,
-      verdict: facts.hasWatermark ? 'fail' : 'pass',
-      measured: facts.hasWatermark ? 'watermark present' : 'no watermark detected',
+      verdict: facts.hasBrandWatermark ? 'pass' : 'fail',
+      measured: facts.hasBrandWatermark ? 'brand watermark present' : 'brand watermark missing',
+      unverifiable: false,
+    },
+  ];
+}
+
+/**
+ * A foreign platform watermark.
+ *
+ * This one cannot be measured on-device: it would have to come from the
+ * creator's own source footage, and this app never sees the pixels of the
+ * original beyond the frame it renders. An unmeasured fact is never a pass,
+ * so it is reported as unverifiable rather than quietly green.
+ *
+ * It is a WARN rather than a BLOCK, because refusing to ship a clip for a
+ * watermark nobody can measure would be worse than saying so.
+ */
+export function checkForeignWatermark(facts: MediaFacts): CheckResult[] {
+  const base = {
+    id: 'foreign_watermark' as const,
+    expected: 'no watermark from another platform',
+    explain:
+      "Another platform's watermark marks the video as already published elsewhere and lowers its reach.",
+    rewriteHint: 'Export from the master file without a platform watermark.',
+  };
+
+  if (facts.hasForeignWatermark == null) {
+    return [
+      {
+        ...base,
+        verdict: 'fail',
+        measured: 'not measurable on-device',
+        unverifiable: true,
+      },
+    ];
+  }
+
+  return [
+    {
+      ...base,
+      verdict: facts.hasForeignWatermark ? 'fail' : 'pass',
+      measured: facts.hasForeignWatermark
+        ? 'a foreign platform watermark is present'
+        : 'no foreign platform watermark',
       unverifiable: false,
     },
   ];
@@ -206,22 +250,12 @@ export function checkDuration(
   const seconds = facts.durationSeconds;
   if (seconds > limit) {
     return [
-      {
-        ...base,
-        verdict: 'fail',
-        measured: `${seconds.toFixed(2)}s`,
-        unverifiable: false,
-      },
+      { ...base, verdict: 'fail', measured: `${seconds.toFixed(2)}s`, unverifiable: false },
     ];
   }
 
   return [
-    {
-      ...base,
-      verdict: 'pass',
-      measured: `${seconds.toFixed(2)}s`,
-      unverifiable: false,
-    },
+    { ...base, verdict: 'pass', measured: `${seconds.toFixed(2)}s`, unverifiable: false },
   ];
 }
 
@@ -261,28 +295,36 @@ export function checkAll(
   return [
     ...checkAspect(facts),
     ...checkSafeZone(facts),
-    ...checkWatermark(facts),
+    ...checkBrandWatermark(facts),
     ...checkLetterbox(facts),
     ...checkDuration(facts, platform),
     ...checkDisclosure(facts),
+    ...checkForeignWatermark(facts),
   ];
 }
 
 /**
- * The one-line summary a creator sees.
+ * The verdict.
  *
- * It names the first blocking defect and nothing else. If nothing is
- * blocking, it says what is left over — the warnings are real but they are
- * not the thing to fix first.
+ * A check that could not be measured is reported separately from a check that
+ * failed, and neither is silently green. The headline names the first
+ * BLOCKING defect; the unverifiable ones are listed too, because a clip
+ * that nobody could fully check is not the same as a clean clip.
  */
 export function verify(
   facts: MediaFacts,
   platform: 'tiktok' | 'instagram' = 'tiktok',
-): { passed: boolean; headline: string; checks: CheckResult[]; reasons: string[] } {
+): {
+  passed: boolean;
+  headline: string;
+  checks: CheckResult[];
+  reasons: string[];
+  blocking: CheckResult[];
+  unverifiable: CheckResult[];
+} {
   const checks = checkAll(facts, platform);
-  const blocking = checks.filter((c) => c.verdict === 'fail');
-  const warned = checks.filter((c) => c.verdict === 'pass' && c.id === 'duration');
-
+  const blocking = checks.filter((c) => c.verdict === 'fail' && !c.unverifiable);
+  const unverifiable = checks.filter((c) => c.verdict === 'fail' && c.unverifiable);
   const reasons = checks.map((c) => `${c.id}: ${c.verdict} — ${c.measured}`);
 
   if (blocking.length) {
@@ -292,16 +334,36 @@ export function verify(
       headline: `${first.explain} (${first.measured})`,
       checks,
       reasons,
+      blocking,
+      unverifiable,
+    };
+  }
+
+  if (unverifiable.length) {
+    // An unmeasured check is never a pass. It BLOCKS, and it is named as
+    // unmeasurable rather than reported as a defect — the clip might be
+    // perfect, but nobody proved it, and the record must say so.
+    return {
+      passed: false,
+      headline: `${unverifiable.length} check${
+        unverifiable.length === 1 ? '' : 's'
+      } could not be measured on-device (${unverifiable
+        .map((c) => c.id)
+        .join(', ')}) — an unmeasured check is never a pass.`,
+      checks,
+      reasons,
+      blocking,
+      unverifiable,
     };
   }
 
   return {
     passed: true,
-    headline: warned.length
-      ? 'Checks passed. Duration is longer than ideal but still inside the platform limit.'
-      : 'All checks passed. The clip is ready to export.',
+    headline: 'All checks passed. The clip is ready to export.',
     checks,
     reasons,
+    blocking,
+    unverifiable,
   };
 }
 

@@ -22,7 +22,20 @@ import {
   type EditPlan,
   type MediaFacts,
 } from './contract.ts';
-import { buildTextBlocks, textOutsideSafeArea, type TextBlock } from './layout.ts';
+import {
+  buildTextBlocks,
+  drawtextPosition,
+  safeArea,
+  type TextBlock,
+} from './layout.ts';
+import { loadRenderFont } from './text-metrics.ts';
+import {
+  INK_MIN_PIXELS,
+  blobToImageData,
+  findInk,
+  type InkRegion,
+} from './probe.ts';
+import { frameToImageData, scanForForeignWatermark } from './source-scan.ts';
 
 /**
  * The ffmpeg.wasm wrapper, served from our own origin.
@@ -42,7 +55,7 @@ import { buildTextBlocks, textOutsideSafeArea, type TextBlock } from './layout.t
 const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/umd';
 const FFMPEG_BASE = '/ffmpeg';
 const FONT_URL = '/fonts/Roboto-Bold.ttf';
-const FONT_PATH = '/fonts/Roboto-Bold.ttf';
+const FONT_PATH = '/Roboto-Bold.ttf';
 
 /**
  * The ffmpeg.wasm wrapper, loaded from a CDN at runtime.
@@ -239,20 +252,143 @@ function buildFilter(plan: EditPlan, blocks: TextBlock[], sourceDuration: number
       ? ''
       : `:enable='between(t\\,${block.t_s.toFixed(3)}\\,${(block.t_s + block.duration_s).toFixed(3)})'`;
 
-    const fontSize = block.role === 'caption' ? 64 : block.role === 'watermark' ? 34 : 30;
     const box = block.role === 'caption' ? ':box=1:boxcolor=black@0.55:boxborderw=14' : '';
     const fontColor = block.role === 'disclosure' ? 'white@0.92' : 'white';
-    const padX = block.role === 'caption' ? 24 : 18;
-    const padY = block.role === 'caption' ? 12 : 8;
+    const { x, y } = drawtextPosition(block);
 
     parts.push(
       `drawtext=fontfile=${FONT_PATH}:text='${escapeFilterText(block.text)}'` +
-        `:fontcolor=${fontColor}:fontsize=${fontSize}` +
-        `:x=${block.rect.x + padX}:y=${block.rect.y + padY}${box}${enable}`,
+        `:fontcolor=${fontColor}:fontsize=${block.fontSize}` +
+        `:x=${x}:y=${y}${box}${enable}`,
     );
   });
 
   return parts.join(',');
+}
+
+/**
+ * The PROBE filter: the same text layers, over solid black.
+ *
+ * Rendering the text alone on black is what makes the text measurable. On a
+ * black frame every lit pixel IS text, so there is no false positive from
+ * bright footage and no ambiguity about what was found.
+ */
+function buildProbeFilter(blocks: TextBlock[]): string {
+  const parts: string[] = [];
+
+  for (const block of blocks) {
+    const { x, y } = drawtextPosition(block);
+    parts.push(
+      `drawtext=fontfile=${FONT_PATH}:text='${escapeFilterText(block.text)}'` +
+        `:fontcolor=white:fontsize=${block.fontSize}` +
+        `:x=${x}:y=${y}`,
+    );
+  }
+
+  return parts.join(',');
+}
+
+/**
+ * Look for a foreign platform watermark in the creator's own source clip.
+ *
+ * This is a property of the creator's file, not of our output — but it can be
+ * measured, so it is measured rather than asserted. When the frame cannot be
+ * read, the answer is null and the verifier reports it as unmeasurable, which
+ * blocks. An unmeasured check is never a pass.
+ */
+async function scanSourceForWatermark(file: File): Promise<boolean | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const video = document.createElement('video');
+    video.preload = 'auto';
+    video.muted = true;
+    video.playsInline = true;
+    video.src = url;
+
+    await waitForMetadata(video, 'The clip could not be read for scanning.');
+
+    const imageData = await frameToImageData(video);
+    if (!imageData) return null;
+
+    return scanForForeignWatermark(imageData).result;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Render the text layers over black and measure where the ink landed.
+ *
+ * This is the measurement behind the safe-zone, brand-watermark and
+ * disclosure checks. Without it those checks would be a restatement of the
+ * plan rather than a look at the artefact.
+ */
+async function renderProbe(
+  instance: FFmpegInstance,
+  blocks: TextBlock[],
+  safeZonePct: number,
+): Promise<InkRegion> {
+  await instance.writeFile('probe-black.png', await solidBlackFrame());
+
+  await instance.exec([
+    '-i',
+    'probe-black.png',
+    '-vf',
+    buildProbeFilter(blocks),
+    '-frames:v',
+    '1',
+    '-f',
+    'image2',
+    '-c:v',
+    'png',
+    '-y',
+    'probe.png',
+  ]);
+
+  const data = await instance.readFile('probe.png');
+  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data as unknown as ArrayBufferLike);
+  const imageData = await blobToImageData(new Blob([bytes], { type: 'image/png' }));
+
+  // The region for each block, expanded a little so antialiased edges at the
+  // boundary still count.
+  const regions: Record<string, { x: number; y: number; width: number; height: number }> = {};
+  for (const block of blocks) {
+    const key = block.role === 'caption' ? `caption_${block.t_s.toFixed(2)}` : block.role;
+    if (regions[key]) continue;
+    regions[key] = {
+      x: Math.max(0, block.rect.x - 8),
+      y: Math.max(0, block.rect.y - 8),
+      width: block.rect.width + 16,
+      height: block.rect.height + 16,
+    };
+  }
+
+  const safe = safeArea(safeZonePct);
+  return findInk(imageData, regions, safe);
+}
+
+/**
+ * A one-frame black video, written into the wasm filesystem.
+ *
+ * It is a tiny valid MP4 so ffmpeg can decode it without a lavfi device.
+ */
+async function solidBlackFrame(): Promise<Uint8Array> {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not prepare the measurement frame.');
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, 1080, 1920);
+
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode the measurement frame.'))), 'image/png');
+  });
+
+  // ffmpeg reads the PNG fine as an input.
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 /**
@@ -340,7 +476,12 @@ export async function editVideo(
 
   onProgress?.(0.4, 'Reading the file into memory');
 
+  // The layout is measured against the real font, so the font has to be
+  // in the browser's font engine first.
+  await loadRenderFont();
+
   const sourceDuration = await probeVideo(file);
+  const foreignWatermark = await scanSourceForWatermark(file);
   const blocks = buildTextBlocks(plan);
   const filter = buildFilter(plan, blocks, sourceDuration.duration || 30);
 
@@ -350,7 +491,9 @@ export async function editVideo(
 
   onProgress?.(0.5, 'Editing on your device');
 
-  await instance.exec([
+  // The render must not be able to hang the page. If ffmpeg stalls, the
+  // creator sees an error instead of a spinner that never stops.
+  const renderArgs = [
     '-i',
     inputName,
     '-vf',
@@ -373,6 +516,16 @@ export async function editVideo(
     '+faststart',
     '-y',
     outputName,
+  ];
+
+  await Promise.race([
+    instance.exec(renderArgs),
+    new Promise((_, reject) =>
+      setTimeout(
+        () => reject(new Error('The on-device render took too long. Try a shorter clip.')),
+        180000,
+      ),
+    ),
   ]);
 
   onProgress?.(0.9, 'Reading the result back');
@@ -387,7 +540,11 @@ export async function editVideo(
   await instance.deleteFile(inputName).catch(() => {});
   await instance.deleteFile(outputName).catch(() => {});
 
-  const facts = await measureOutput(output, plan, blocks);
+  // Render the text layer over black so it can be MEASURED. The
+  // brand-watermark, disclosure and safe-zone checks read this, not the plan.
+  const probe = await renderProbe(instance, blocks, plan.framing.safe_zone_pct);
+
+  const facts = await measureOutput(output, plan, blocks, probe, foreignWatermark);
   const changelog = buildChangelog(plan, sourceDuration, blocks);
 
   onProgress?.(1, 'Done');
@@ -406,6 +563,8 @@ async function measureOutput(
   output: Blob,
   plan: EditPlan,
   blocks: TextBlock[],
+  probe: InkRegion,
+  foreignWatermark: boolean | null,
 ): Promise<MediaFacts> {
   const url = URL.createObjectURL(output);
   try {
@@ -425,22 +584,27 @@ async function measureOutput(
     // edge. We sample the rendered frame and look for uniform black bands.
     const hasLetterbox = await detectLetterbox(video);
 
-    // The watermark is present when the plan asked for one AND the layout
-    // placed it.
-    const hasWatermark = plan.watermark.enabled && plan.watermark.text.trim().length > 0;
+    // The text facts come from the PROBE render — the same text layers over
+    // solid black, so every lit pixel is text and nothing else. They are
+    // measurements of what was rendered, not a restatement of the plan.
+    const hasDisclosure = (probe.perRegion.disclosure ?? 0) >= INK_MIN_PIXELS;
+    const hasBrandWatermark = (probe.perRegion.watermark ?? 0) >= INK_MIN_PIXELS;
 
-    // The disclosure is burned into every frame by the editor, so its
-    // presence follows from the render. It is asserted here rather than
-    // measured from pixels because the burn-in happens in the same pass.
-    const hasDisclosure = blocks.some((b) => b.role === 'disclosure');
+    // The fraction of text that landed outside the safe area, measured from
+    // where the ink actually is.
+    const textOutsideSafeZone = probe.total > 0 ? probe.outside / probe.total : 0;
 
     return {
       width,
       height,
       durationSeconds,
-      hasWatermark,
+      // A foreign platform watermark would have to come from the creator's
+      // own source footage — this app never adds one. It IS measured, on the
+      // source frame, by the caller.
+      hasForeignWatermark: foreignWatermark,
+      hasBrandWatermark,
       hasLetterbox,
-      textOutsideSafeZone: textOutsideSafeArea(blocks, plan.framing.safe_zone_pct),
+      textOutsideSafeZone,
       hasDisclosure,
       targetAspect: '9:16',
     };
@@ -615,6 +779,9 @@ async function ensureFont(instance: FFmpegInstance): Promise<void> {
       throw new Error(`Could not load the render font (HTTP ${response.status}).`);
     }
     const buffer = new Uint8Array(await response.arrayBuffer());
+    // Written at the filesystem root. The in-memory FS does not create
+    // intermediate directories on write, so a path like /fonts/x.ttf fails
+    // with 'FS error' — which is exactly what it did.
     await instance.writeFile(FONT_PATH, buffer);
   })();
 

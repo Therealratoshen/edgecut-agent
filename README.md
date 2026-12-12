@@ -235,3 +235,27 @@ scripts/
 ## Licence
 
 MIT.
+
+## Measured on-device render (Chrome, 2026-12-12)
+
+From `/ffmpeg-test.html`, the same filter chain the app runs:
+
+| step | time |
+|---|---|
+| wrapper script loaded | 333ms |
+| core blobs fetched (31MB wasm, CDN) | 520ms |
+| core loaded | 683ms |
+| sample fetched + written | 726ms |
+| font written | 734ms |
+| A: probe only | 897ms |
+| B: crop + scale + encode 1s | 3382ms |
+| C: + drawtext | 5821ms |
+| D: **the full app chain** | **14007ms** |
+| output read (2.7MB) | 14009ms |
+
+**The whole edit takes about 14 seconds** in the browser. The plan step adds
+roughly 3–5 seconds for the model call.
+
+One bug this caught: writing the font to `/fonts/Roboto-Bold.ttf` fails with
+"FS error" — ffmpeg's in-memory filesystem does not create intermediate
+directories on write. The font goes to the filesystem root instead.

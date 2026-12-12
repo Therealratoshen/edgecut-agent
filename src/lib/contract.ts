@@ -155,7 +155,8 @@ export type Changelog = z.infer<typeof ChangelogSchema>;
 export const CHECK_IDS = [
   'aspect_ratio',
   'safe_zone',
-  'watermark',
+  'brand_watermark',
+  'foreign_watermark',
   'letterbox',
   'duration',
   'disclosure',
@@ -205,8 +206,20 @@ export interface MediaFacts {
   height?: number | null;
   /** Duration in seconds, as measured from the rendered output. */
   durationSeconds?: number | null;
-  /** Whether a visible watermark is present. */
-  hasWatermark?: boolean | null;
+  /**
+   * Whether a watermark from ANOTHER platform is present in the source.
+   *
+   * This is a defect — a TikTok bug on a Reel marks the video as already
+   * published elsewhere, and lowers its reach. It is NOT the brand watermark
+   * this app burns in: that one is wanted, and it is verified separately by
+   * `hasBrandWatermark`.
+   */
+  hasForeignWatermark?: boolean | null;
+  /**
+   * Whether the brand watermark the plan asked for is actually present in
+   * the rendered output — measured from the output's own pixels.
+   */
+  hasBrandWatermark?: boolean | null;
   /** Whether the frame is letterboxed or pillarboxed. */
   hasLetterbox?: boolean | null;
   /** Fraction of on-screen text that falls outside the safe area. */

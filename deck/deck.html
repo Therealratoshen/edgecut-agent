@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EdgeCut Agent — deck</title>
+<style>
+  /* PVS-1 compliant deck.
+     1.1 display serif (Fraunces) paired against Inter body
+     1.2 one anchor per slide
+     1.3 scene, not slab — no card grids for selling points
+     1.5 signature motif — the monogram gradient as a light edge
+     1.7 restraint — <=6 content scenes + title + close
+  */
+  @page { size: 1600px 900px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0a0a0f;
+    --stage: #0d0d14;
+    --panel: #14141d;
+    --line: #26262f;
+    --text: #f4f4f7;
+    --muted: #a0a0ad;
+    --faint: #6b6b78;
+    --accent: #7c5cff;
+    --coral: #ff6b5a;
+    --magenta: #e0479b;
+    --violet: #7c5cff;
+    --good: #35d07f;
+  }
+  html, body { background: var(--ink); }
+  body {
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    width: 1600px;
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    src: url('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf') format('truetype');
+    font-weight: 100 900;
+  }
+  .slide {
+    width: 1600px; height: 900px;
+    position: relative;
+    overflow: hidden;
+    background: var(--stage);
+    page-break-after: always;
+    display: flex; flex-direction: column;
+    padding: 72px 88px;
+  }
+  .slide:last-child { page-break-after: auto; }
+
+  /* PVS-1.5 motif: the monogram gradient as a physical light edge */
+  .edge {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 8px;
+    background: linear-gradient(180deg, var(--coral), var(--magenta) 52%, var(--violet));
+  }
+  .glow {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,92,255,0.30), rgba(124,92,255,0) 68%);
+    pointer-events: none;
+  }
+
+  .kicker {
+    font-size: 19px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--faint); font-weight: 500; margin-bottom: 26px;
+  }
+  h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 108px; line-height: 1.02; font-weight: 600;
+    letter-spacing: -0.025em; max-width: 1220px;
+  }
+  h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 66px; line-height: 1.08; font-weight: 600;
+    letter-spacing: -0.02em; margin-bottom: 34px;
+  }
+  .lede {
+    font-size: 27px; line-height: 1.52; color: var(--muted); max-width: 900px;
+  }
+  .accent { color: var(--violet); }
+  .warm { color: var(--coral); }
+
+  .foot {
+    position: absolute; left: 88px; right: 88px; bottom: 40px;
+    display: flex; justify-content: space-between;
+    font-size: 15px; color: var(--faint);
+    border-top: 1px solid var(--line); padding-top: 16px;
+  }
+
+  /* the one anchor: a phone-shaped stage with the clip inside */
+  .stage-wrap {
+    position: absolute; right: 96px; top: 128px;
+    width: 430px; height: 640px;
+    border-radius: 42px;
+    border: 1px solid var(--line);
+    background: linear-gradient(170deg, #1a1a25, #0c0c12);
+    box-shadow: 0 44px 90px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.07);
+    overflow: hidden;
+  }
+  .clip {
+    position: absolute; inset: 26px 26px 120px 26px;
+    border-radius: 20px;
+    background:
+      radial-gradient(ellipse at 30% 22%, #f5c98a 0%, transparent 52%),
+      radial-gradient(ellipse at 74% 76%, #3f5f8a 0%, transparent 56%),
+      linear-gradient(165deg, #2b2438, #15121e);
+    overflow: hidden;
+  }
+  .caption {
+    position: absolute; left: 16px; top: 16px;
+    background: rgba(0,0,0,0.62); color: #fff;
+    font-size: 17px; font-weight: 600; padding: 7px 13px; border-radius: 7px;
+    letter-spacing: 0.01em;
+  }
+  .disclosure {
+    position: absolute; left: 14px; right: 14px; bottom: 12px;
+    text-align: center; color: rgba(255,255,255,0.9);
+    font-size: 12px; letter-spacing: 0.02em;
+  }
+  .watermark {
+    position: absolute; right: 14px; bottom: 38px;
+    font-size: 13px; color: rgba(255,255,255,0.82); font-weight: 600;
+  }
+  .device-note {
+    position: absolute; left: 26px; right: 26px; bottom: 26px;
+    font-size: 13px; color: var(--muted); line-height: 1.45;
+  }
+  .device-note b { color: var(--good); font-weight: 600; }
+
+  .cols { display: flex; gap: 76px; align-items: flex-start; }
+  .col { flex: 1; }
+
+  ul.points { list-style: none; margin-top: 8px; }
+  ul.points li {
+    font-size: 24px; line-height: 1.48; color: var(--muted);
+    padding-left: 34px; position: relative; margin-bottom: 20px;
+  }
+  ul.points li::before {
+    content: ''; position: absolute; left: 0; top: 13px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--coral), var(--violet));
+  }
+  ul.points li b { color: var(--text); font-weight: 600; }
+
+  table.data {
+    width: 100%; border-collapse: collapse; font-size: 21px; margin-top: 6px;
+  }
+  table.data th {
+    text-align: left; padding: 15px 18px; color: var(--faint);
+    font-weight: 500; font-size: 16px; letter-spacing: 0.11em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+  }
+  table.data td {
+    padding: 16px 18px; border-bottom: 1px solid var(--line); color: var(--muted);
+    vertical-align: top;
+  }
+  table.data td.who { color: var(--text); font-weight: 600; }
+  table.data tr.here td { color: var(--text); }
+  table.data tr.here td.who { color: var(--violet); }
+
+  .scene {
+    margin-top: 10px;
+    border-left: 2px solid var(--line);
+    padding: 4px 0 4px 30px;
+  }
+  .scene + .scene { margin-top: 30px; }
+  .scene .n {
+    font-family: 'Fraunces', serif; font-size: 22px; color: var(--faint);
+    letter-spacing: 0.05em;
+  }
+  .scene .t { font-size: 26px; color: var(--text); margin: 4px 0 6px; font-weight: 500; }
+  .scene .d { font-size: 20px; color: var(--muted); line-height: 1.45; }
+
+  .stat {
+    font-family: 'Fraunces', serif; font-size: 78px; line-height: 1;
+    color: var(--text); letter-spacing: -0.02em;
+  }
+  .stat-l { font-size: 18px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 17px; line-height: 1.62; color: var(--muted);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 26px 30px;
+  }
+  .code .k { color: var(--coral); }
+  .code .s { color: var(--good); }
+  .code .c { color: var(--faint); }
+
+  .tag {
+    display: inline-block; font-size: 16px; padding: 8px 15px;
+    border: 1px solid var(--line); border-radius: 999px; color: var(--muted);
+    margin: 0 8px 8px 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- 1 · TITLE — one anchor: the lit device on a dark stage -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="glow" style="width:900px;height:900px;right:-260px;top:-300px;"></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;max-width:940px;">
+    <div class="kicker">AGENT STACK 48 · Specialized AI Agents</div>
+    <h1>The editing agent that runs <span class="accent">on the creator's device</span></h1>
+    <p class="lede" style="margin-top:34px;">
+      A raw clip and a brand brief go in. A publish-ready 9:16 video comes out —
+      edited in the browser, checked by deterministic code, approved by a human,
+      and shipped with a provenance record.
+    </p>
+    <div style="margin-top:44px;">
+      <span class="tag">Next.js 16</span>
+      <span class="tag">React 19</span>
+      <span class="tag">MiniMax M2.5</span>
+      <span class="tag">ffmpeg.wasm</span>
+      <span class="tag">TypeScript</span>
+      <span class="tag">Zod</span>
+    </div>
+  </div>
+  <div class="stage-wrap">
+    <div class="clip">
+      <div class="caption">KOPI SUSU GULA AREN</div>
+      <div class="watermark">Seraya Kopi</div>
+      <div class="disclosure">Video ini dibuat dengan bantuan AI.</div>
+    </div>
+    <div class="device-note">Rendered <b>in this browser</b>. The media never left it.</div>
+  </div>
+  <div class="foot"><span>EdgeCut Agent</span><span>edgecut-agent.vercel.app · github.com/Therealratoshen/edgecut-agent</span></div>
+</section>
+
+<!-- 2 · PROBLEM -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The problem</div>
+  <h2>Editing is free. So <span class="warm">nobody can charge for it</span>.</h2>
+  <div class="cols" style="margin-top:16px;">
+    <div class="col" style="flex:1.25;">
+      <ul class="points">
+        <li><b>CapCut is free</b> and is the default editor for Indonesian nano-creators — templates, auto-captions, AI writer, all free.</li>
+        <li><b>AI clipping is commoditised.</b> OpusClip from $0, Klap from $14.50/mo, Buffer and Metricool free-tier dominant. Every one bills in USD, EUR or GBP — <b>not one publishes an IDR price</b>.</li>
+        <li><b>Cloud AI editors upload the raw footage.</b> The creator's footage — often a brand's unreleased material — leaves their hands and lands on someone else's disk.</li>
+      </ul>
+      <p style="font-size:21px;color:var(--faint);margin-top:34px;line-height:1.5;">
+        So an "AI video editor" is a race to the bottom against free. The interesting
+        question is not <i>can we edit</i>. It is <i>who pays, and what proves it worked</i>.
+      </p>
+    </div>
+    <div class="col">
+      <div style="border-left:2px solid var(--line);padding-left:28px;">
+        <div class="stat">Rp0</div>
+        <div class="stat-l">The creator-side cost of producing a clip is effectively zero. <b style="color:var(--text)">No product can charge a creator for production.</b></div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:28px;margin-top:40px;">
+        <div class="stat">$0–94</div>
+        <div class="stat-l">The monthly band every AI-clipping competitor charges, in a foreign currency, for a product the target creator earns Rp0–50,000 a month in.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>01 — Problem</span><span>Sources: capcut.com/pricing, opus.pro/pricing, klap.app/pricing, buffer.com/pricing — captured 2026-12-10</span></div>
+</section>
+
+<!-- 3 · INSIGHT: worker-in-the-pool -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The insight</div>
+  <h2>Not an editor. <span class="accent">A new worker type in the creator pool.</span></h2>
+  <div class="cols" style="margin-top:26px;">
+    <div class="col" style="flex:1.15;">
+      <div class="scene">
+        <div class="n">01</div>
+        <div class="t">The brand posts the brief and the raw material.</div>
+        <div class="d">Brand-funded. The clip budget also buys the edit, so the creator pays <b style="color:var(--text)">Rp0</b>.</div>
+      </div>
+      <div class="scene">
+        <div class="n">02</div>
+        <div class="t">An editing worker claims the job the way a creator claims a clip.</div>
+        <div class="d">Same pool primitive: claim → work → submit → review. The worker runs on the creator's own machine with their own tools.</div>
+      </div>
+      <div class="scene">
+        <div class="n">03</div>
+        <div class="t">The platform verifies the returned asset. It never renders it.</div>
+        <div class="d">The boundary is the product: the platform brokers and checks, and the binary is produced off-platform.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="code">
+<span class="c">// the pool primitive, reused</span>
+<span class="k">claim</span>()  →  <span class="k">work</span>()  →  <span class="k">submit</span>()
+   →  <span class="k">review</span>()  →  <span class="k">mark_paid</span>()
+
+<span class="c">// today: a human KOL clips by hand</span>
+<span class="c">// tomorrow: an editing worker does it</span>
+<span class="c">//         — on the creator's own device</span>
+
+<span class="s">uploaded_to_server: false</span>
+      </div>
+      <p style="font-size:19px;color:var(--faint);margin-top:26px;line-height:1.5;">
+        Editing is not generation. It is deterministic transforms, lower cost,
+        and the output is the creator's own footage — a cleaner rights and
+        provenance story than synthesised media.
+      </p>
+    </div>
+  </div>
+  <div class="foot"><span>02 — Insight</span><span>Worker-in-the-pool</span></div>
+</section>
+
+<!-- 4 · HOW IT WORKS — the one anchor is the pipeline -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">How it works</div>
+  <h2>Four stages. <span class="accent">Only one of them uses a model.</span></h2>
+  <div style="display:flex;gap:22px;margin-top:34px;align-items:stretch;">
+    <div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px;">
+      <div style="font-family:'Fraunces',serif;font-size:34px;color:var(--violet);">1</div>
+      <div style="font-size:22px;margin:8px 0 10px;font-weight:600;">Planner</div>
+      <div style="font-size:17px;color:var(--muted);line-height:1.5;">MiniMax turns the brief into a strict EDIT PLAN. Malformed plans are rejected <b style="color:var(--text)">by field path</b>, not ignored.</div>
+      <div style="margin-top:16px;font-size:14px;color:var(--faint);letter-spacing:0.08em;text-transform:uppercase;">server-side · model</div>
+    </div>
+    <div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px;">
+      <div style="font-family:'Fraunces',serif;font-size:34px;color:var(--violet);">2</div>
+      <div style="font-size:22px;margin:8px 0 10px;font-weight:600;">Editor</div>
+      <div style="font-size:17px;color:var(--muted);line-height:1.5;">ffmpeg.wasm in the tab: centre-crop to 9:16, burn captions, watermark, and the AI disclosure on every frame.</div>
+      <div style="margin-top:16px;font-size:14px;color:var(--faint);letter-spacing:0.08em;text-transform:uppercase;">client-side · on-device</div>
+    </div>
+    <div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px;">
+      <div style="font-family:'Fraunces',serif;font-size:34px;color:var(--good);">3</div>
+      <div style="font-size:22px;margin:8px 0 10px;font-weight:600;">Verifier</div>
+      <div style="font-size:17px;color:var(--muted);line-height:1.5;">Deterministic. No model. Aspect, safe zone, watermark, letterbox, duration, disclosure — each a measurement.</div>
+      <div style="margin-top:16px;font-size:14px;color:var(--faint);letter-spacing:0.08em;text-transform:uppercase;">ordinary code · no model</div>
+    </div>
+    <div style="flex:1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 24px;">
+      <div style="font-family:'Fraunces',serif;font-size:34px;color:var(--good);">4</div>
+      <div style="font-size:22px;margin:8px 0 10px;font-weight:600;">Human gate</div>
+      <div style="font-size:17px;color:var(--muted);line-height:1.5;">The creator approves or redoes — 3 iterations max. Approval is version-pinned and signed into the record.</div>
+      <div style="margin-top:16px;font-size:14px;color:var(--faint);letter-spacing:0.08em;text-transform:uppercase;">a person · always</div>
+    </div>
+  </div>
+  <p style="font-size:22px;color:var(--muted);margin-top:34px;max-width:1150px;line-height:1.5;">
+    A model can be talked round. A rule cannot. That is why the check that decides
+    whether a clip is shippable is ordinary code — and why the model only ever
+    writes the <i>plan</i>, never the verdict.
+  </p>
+  <div class="foot"><span>03 — Architecture</span><span>Planner: MiniMax M2.5 · Editor: ffmpeg.wasm · Verifier: deterministic</span></div>
+</section>
+
+<!-- 5 · ORIGINALITY + COMPETITIVE ANALYSIS (rubric requires this) -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">Competitive analysis</div>
+  <h2>This event built trust layers. <span class="accent">We build the artefact.</span></h2>
+  <table class="data" style="margin-top:26px;">
+    <thead>
+      <tr><th style="width:210px;">Entry</th><th style="width:340px;">Mechanism</th><th>Who it serves</th><th style="width:150px;">Price</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="who">Sealbound</td>
+        <td>Seals human approval to an exact tool call and expected effect; independent verifier re-reads the ledger and issues one receipt binding approval, execution and verification.</td>
+        <td>Agent hosts running risky actions</td>
+        <td>not stated</td>
+      </tr>
+      <tr>
+        <td class="who">Countercheck</td>
+        <td>Agent submits a claim; the tool reads independent sources at a consistency point and returns one of six verdicts. Hash-chained ledger. Never moves money alone.</td>
+        <td>Devs whose agents pay, book or file</td>
+        <td>not stated</td>
+      </tr>
+      <tr>
+        <td class="who">Ejemplar</td>
+        <td>Analyst writes a "ficha"; the tool runs agent code in a sandbox, explains every failure and emits a SHA-256 human-readable certificate.</td>
+        <td>Analysts and beginners</td>
+        <td>free, MIT</td>
+      </tr>
+      <tr>
+        <td class="who">ShelfReady</td>
+        <td>Drafts and verifies food labels against US/EU/UK rule packs, recomputes nutrition and allergens, cites the provision and the smallest fix.</td>
+        <td>Food brands</td>
+        <td>not stated</td>
+      </tr>
+      <tr>
+        <td class="who">Pocket Proof</td>
+        <td>Local git scanner into a local vault, exposed as a scoped read-only MCP. Fingerprints files; refuses NDA-covered material and logs the refusal.</td>
+        <td>Freelancers under NDA</td>
+        <td>not stated</td>
+      </tr>
+      <tr class="here">
+        <td class="who">EdgeCut Agent</td>
+        <td><b>Produces the deliverable.</b> Raw footage is edited to a publish-ready 9:16 in the creator's tab, checked by deterministic code, and shipped with a signed provenance record.</td>
+        <td>Brands paying creators, and the creators doing the edit</td>
+        <td>brand-funded, creator Rp0</td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="display:flex;gap:56px;margin-top:28px;">
+    <p style="font-size:19px;color:var(--muted);line-height:1.5;flex:1;">
+      <b style="color:var(--text)">The wedge.</b> Receipts, certificates, hash-chained
+      logs, deterministic verifiers and human gates are now a genre here — ten
+      entries or more. None of them touch video, creators, or a browser as the
+      production surface. We do, and the proof is the file itself.
+    </p>
+    <p style="font-size:19px;color:var(--faint);line-height:1.5;flex:1;">
+      <b style="color:var(--text)">What we do not claim.</b> We are not the only
+      local-first entry — HERON and Pocket Proof say that too. We are not the only
+      one with provenance. We are the one that makes the artefact.
+    </p>
+  </div>
+  <div class="foot"><span>04 — Competitive analysis</span><span>Sources: lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon — captured 2026-12-12</span></div>
+</section>
+
+<!-- 6 · MARKET + BUSINESS VALUE -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">Market &amp; business value</div>
+  <h2>Four jobs creators buy. <span class="warm">One nobody sells.</span></h2>
+  <div class="cols" style="margin-top:24px;">
+    <div class="col" style="flex:1.15;">
+      <table class="data" style="font-size:20px;">
+        <thead><tr><th>Job</th><th>Market state</th><th style="width:190px;">Us</th></tr></thead>
+        <tbody>
+          <tr><td class="who">1 · Access to paid work</td><td>Crowded — Wefluence, Ternak Klip, Kreatorid, TryBuzzer</td><td>Partial</td></tr>
+          <tr><td class="who">2 · Audience growth</td><td>Free tiers dominate; foreign-currency pricing</td><td>Not covered</td></tr>
+          <tr><td class="who">3 · Monetise own audience</td><td>Havetap Rp99k, UTAS Rp89k, TikTok Shop</td><td>Different product</td></tr>
+          <tr><td class="who">4 · <b style="color:var(--text)">Make the clip</b></td><td><b style="color:var(--warm)">Effectively free. CapCut is the default.</b></td><td><b style="color:var(--accent)">This entry</b></td></tr>
+          <tr><td class="who">5 · Know what the brand wants</td><td><b style="color:var(--text)">Nobody sells it</b></td><td>Where we compete</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <div style="border-left:2px solid var(--line);padding-left:28px;">
+        <div class="stat">Rp0</div>
+        <div class="stat-l">to the creator. The brand's clip budget covers the production, so we never have to charge the party that can't pay.</div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:28px;margin-top:38px;">
+        <div style="font-size:24px;color:var(--text);font-weight:600;margin-bottom:8px;">Revenue: a brand-side service fee</div>
+        <div class="stat-l" style="margin-top:0;">Collected off-platform and recorded afterwards. The creator keeps the full clip rate. No in-product collection, no escrow — the platform brokers and verifies, it does not hold the money.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>05 — Market</span><span>Sources: capcut.com/pricing, opus.pro/pricing, klap.app/pricing, buffer.com/pricing, metricool.com/pricing — captured 2026-12-10</span></div>
+</section>
+
+<!-- 7 · THE DIFFERENTIATOR: verifiable provenance -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The differentiator</div>
+  <h2>The proof <span class="accent">is the file</span>.</h2>
+  <div class="cols" style="margin-top:22px;">
+    <div class="col" style="flex:1.05;">
+      <div class="code">
+{
+  <span class="k">"clip_id"</span>: <span class="s">"seraya-kopi-promo-12-ribu"</span>,
+  <span class="k">"tool_chain"</span>: [<span class="s">"planner:minimax"</span>, <span class="s">"editor:ffmpeg.wasm"</span>,
+                  <span class="s">"verifier:deterministic"</span>],
+  <span class="k">"verification"</span>: {
+    <span class="k">"passed"</span>: <span class="s">true</span>,
+    <span class="k">"checks"</span>: { <span class="k">"aspect_ratio"</span>: <span class="s">true</span>, <span class="k">"safe_zone"</span>: <span class="s">true</span>,
+                  <span class="k">"watermark"</span>: <span class="s">true</span>, <span class="k">"letterbox"</span>: <span class="s">true</span>,
+                  <span class="k">"duration"</span>: <span class="s">true</span>, <span class="k">"disclosure"</span>: <span class="s">true</span> }
+  },
+  <span class="k">"ai_edited_label"</span>: <span class="s">true</span>,
+  <span class="k">"disclosure_text"</span>: <span class="s">"Video ini dibuat dengan bantuan AI."</span>,
+  <span class="k">"human_approved_by"</span>: <span class="s">"creator@this-device"</span>,
+  <span class="k">"signature"</span>: <span class="s">"9f2c…"</span>
+}
+      </div>
+      <p style="font-size:19px;color:var(--faint);margin-top:22px;line-height:1.5;">
+        The signature is a SHA-256 over the canonical JSON. Anyone holding the
+        record can verify it has not been edited since it was written. If the
+        planner was unreachable, the record says <span style="color:var(--coral);font-family:ui-monospace,monospace;">planner:fallback</span> —
+        never <span style="color:var(--good);font-family:ui-monospace,monospace;">planner:minimax</span>. A fallback
+        that pretends to be the model is exactly what this record exists to stop.
+      </p>
+    </div>
+    <div class="col">
+      <div style="border-left:2px solid var(--line);padding-left:28px;">
+        <div style="font-size:24px;color:var(--text);font-weight:600;margin-bottom:10px;">Every frame, not the first one</div>
+        <div class="stat-l" style="margin-top:0;">
+          A first-frame burn-in dies on a re-crop. Ours is burned into every frame,
+          inside the safe area, and no control can remove it.
+        </div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:28px;margin-top:34px;">
+        <div style="font-size:24px;color:var(--text);font-weight:600;margin-bottom:10px;">A check that cannot fail is not a check</div>
+        <div class="stat-l" style="margin-top:0;">
+          Every verifier check is proven able to go red by a mutation test: one fact
+          is moved away from the passing state and the verdict must flip. 33 tests.
+        </div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:28px;margin-top:34px;">
+        <div style="font-size:24px;color:var(--text);font-weight:600;margin-bottom:10px;">Compliance, not a checkbox</div>
+        <div class="stat-l" style="margin-top:0;">
+          Permendag 19/2026 Article 47 requires a merchant to inform consumers about
+          AI-generated content and prescribes no wording — so what matters is that
+          the disclosure is present and legible. TikTok requires labelling of
+          significantly edited realistic content.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>06 — Provenance</span><span>Permendag 19/2026 · TikTok AI-label policy, effective 2026-09-24</span></div>
+</section>
+
+<!-- 8 · ROADMAP + ASK -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="glow" style="width:820px;height:820px;right:-200px;bottom:-380px;"></div>
+  <div class="kicker">Roadmap &amp; ask</div>
+  <h2>From one worker to a pool of them.</h2>
+  <div class="cols" style="margin-top:22px;">
+    <div class="col" style="flex:1.2;">
+      <div class="scene">
+        <div class="n">Now — AGENT STACK 48</div>
+        <div class="t">One editing worker, one brief-conditioned cut, one honest proof artefact.</div>
+        <div class="d">Private, single-operator. The reference case: a creator's own laptop.</div>
+      </div>
+      <div class="scene">
+        <div class="n">Next</div>
+        <div class="t">Multi-runner routing, a versioned trend library, a durable job queue with leases.</div>
+        <div class="d">A lost runner must never strand a job — that is the kill criterion.</div>
+      </div>
+      <div class="scene">
+        <div class="n">Later</div>
+        <div class="t">A marketplace of editing workers: trust, payment, IP and quality review.</div>
+        <div class="d">Each needs its own decision record. None of it ships before the governance regime and complaint channel have a named owner.</div>
+      </div>
+    </div>
+    <div class="col">
+      <div style="border-left:2px solid var(--line);padding-left:28px;">
+        <div style="font-size:24px;color:var(--text);font-weight:600;margin-bottom:12px;">The ask</div>
+        <ul class="points" style="margin-top:0;">
+          <li><b>Try it.</b> One clip, one brief, one click. The Network tab is the proof.</li>
+          <li><b>Read the code.</b> The verifier's negative controls are the part worth reading.</li>
+          <li><b>Break it.</b> The plan schema is strict on purpose — send it something strange.</li>
+        </ul>
+      </div>
+      <p style="font-size:18px;color:var(--faint);margin-top:34px;line-height:1.55;">
+        Built for AGENT STACK 48 — Specialized AI Agents track.
+        No auto-publishing, no publish path: the terminal state is
+        <span style="color:var(--text)">approved, for the creator to post by hand.</span>
+      </p>
+    </div>
+  </div>
+  <div class="foot"><span>07 — Roadmap</span><span>edgecut-agent.vercel.app · github.com/Therealratoshen/edgecut-agent</span></div>
+</section>
+
+</body>
+</html>

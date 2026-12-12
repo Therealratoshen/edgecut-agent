@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EdgeCut Agent — cover</title>
+<style>
+  /* 16:9 cover for the lablab form. One anchor: the lit device on a dark
+     stage, with the monogram gradient as a physical light edge. */
+  @page { size: 1600px 900px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0a0a0f; }
+  body {
+    width: 1600px; height: 900px; overflow: hidden;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #f4f4f7; -webkit-font-smoothing: antialiased;
+    position: relative;
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    src: url('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf') format('truetype');
+    font-weight: 100 900;
+  }
+  .edge {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 10px;
+    background: linear-gradient(180deg, #ff6b5a, #e0479b 52%, #7c5cff);
+  }
+  .glow {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,92,255,0.32), rgba(124,92,255,0) 68%);
+    pointer-events: none;
+  }
+  .grain {
+    position: absolute; inset: 0; opacity: 0.16; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  }
+  .wrap { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 90px; }
+  .left { flex: 1; max-width: 860px; z-index: 2; }
+  .kicker {
+    font-size: 17px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: #6b6b78; font-weight: 500; margin-bottom: 26px;
+  }
+  h1 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 600;
+    font-size: 92px; line-height: 1.03; letter-spacing: -0.025em;
+  }
+  .accent { color: #7c5cff; }
+  .lede {
+    font-size: 24px; line-height: 1.5; color: #a0a0ad; margin-top: 30px;
+    max-width: 740px;
+  }
+  .chip {
+    display: inline-block; font-size: 15px; padding: 9px 16px; margin-top: 34px;
+    border: 1px solid #26262f; border-radius: 999px; color: #a0a0ad;
+    margin-right: 9px;
+  }
+  .chip b { color: #35d07f; font-weight: 600; }
+
+  /* the anchor: a real rendered frame inside a device */
+  .device {
+    position: absolute; right: 96px; top: 62px;
+    width: 372px; height: 776px; border-radius: 40px;
+    border: 1px solid #2b2b36;
+    background: linear-gradient(168deg, #1b1b26, #0b0b11);
+    box-shadow: 0 46px 100px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.07);
+    overflow: hidden; z-index: 2;
+  }
+  .clip { position: absolute; inset: 22px 22px 108px 22px; border-radius: 18px; overflow: hidden; background: #0e0e14; }
+  .clip img { width: 100%; height: 100%; object-fit: cover; }
+  .caption {
+    position: absolute; left: 14px; top: 14px;
+    background: rgba(0,0,0,0.66); color: #fff; font-size: 15px; font-weight: 600;
+    padding: 7px 12px; border-radius: 6px;
+  }
+  .wm { position: absolute; right: 13px; bottom: 34px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.85); }
+  .disc {
+    position: absolute; left: 12px; right: 12px; bottom: 10px; text-align: center;
+    font-size: 10.5px; color: rgba(255,255,255,0.88);
+  }
+  .dev-note {
+    position: absolute; left: 22px; right: 22px; bottom: 24px;
+    font-size: 12px; color: #a0a0ad; line-height: 1.45;
+  }
+  .dev-note b { color: #35d07f; font-weight: 600; }
+  .foot {
+    position: absolute; left: 90px; right: 90px; bottom: 34px;
+    display: flex; justify-content: space-between; font-size: 14px; color: #6b6b78;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+  <div class="edge"></div>
+  <div class="glow" style="width:1000px;height:1000px;right:-300px;top:-360px;"></div>
+  <div class="grain"></div>
+
+  <div class="wrap">
+    <div class="left">
+      <div class="kicker">Agent Stack 48 · Specialized AI Agents</div>
+      <h1>The editing agent<br />that runs <span class="accent">on the creator's device</span></h1>
+      <p class="lede">
+        Raw clip in, publish-ready 9:16 out. The edit happens in the browser,
+        the check is deterministic code, and a human approves before it ships.
+      </p>
+      <div>
+        <span class="chip">ffmpeg.wasm · <b>on-device</b></span>
+        <span class="chip">MiniMax M2.5 planner</span>
+        <span class="chip">Signed provenance</span>
+      </div>
+    </div>
+
+    <div class="device">
+      <div class="clip">
+        <img src="cover-frame.png" alt="A frame from the edited clip" />
+        <div class="caption">KOPI SUSU GULA AREN</div>
+        <div class="wm">Seraya Kopi</div>
+        <div class="disc">Video ini dibuat dengan bantuan AI.</div>
+      </div>
+      <div class="dev-note">Rendered <b>in this browser</b>. The media never left it.</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>edgecut-agent.vercel.app</span>
+    <span>github.com/Therealratoshen/edgecut-agent</span>
+  </div>
+</body>
+</html>
