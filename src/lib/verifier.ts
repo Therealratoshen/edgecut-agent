@@ -34,6 +34,14 @@ export interface CheckResult {
   id: CheckId;
   /** pass = measured and acceptable. fail = measured and unacceptable. */
   verdict: 'pass' | 'fail';
+  /**
+   * How much a failure of this check matters.
+   *
+   * 'block' means the clip cannot ship. 'warn' means the finding is real and
+   * is reported, but it does not stop the clip on its own — used where the
+   * check cannot be made reliably enough to gate on.
+   */
+  severity: 'block' | 'warn';
   /** What was measured, in the units the source used. */
   measured: string;
   /** What the rule requires. */
@@ -61,6 +69,7 @@ export function checkAspect(facts: MediaFacts): CheckResult[] {
   const expected = `${TARGET_ASPECT} (${TARGET_WIDTH}x${TARGET_HEIGHT})`;
   const base = {
     id: 'aspect_ratio' as const,
+    severity: 'block' as const,
     expected,
     explain:
       'Vertical content that does not match the frame it is published into is not prioritised by the recommendation system.',
@@ -110,6 +119,7 @@ export function checkAspect(facts: MediaFacts): CheckResult[] {
 export function checkBrandWatermark(facts: MediaFacts): CheckResult[] {
   const base = {
     id: 'brand_watermark' as const,
+    severity: 'block' as const,
     expected: 'the brand watermark from the brief is present in the frame',
     explain:
       'The watermark is what makes the clip attributable to the brand that paid for it. A plan that asks for one and does not get one is a failed edit.',
@@ -144,6 +154,10 @@ export function checkBrandWatermark(facts: MediaFacts): CheckResult[] {
 export function checkForeignWatermark(facts: MediaFacts): CheckResult[] {
   const base = {
     id: 'foreign_watermark' as const,
+    // A WARNING, not a block. It is a heuristic, and a false positive on a
+    // good clip is worse than a missed watermark. It is reported with its
+    // measured value either way.
+    severity: 'warn' as const,
     expected: 'no watermark from another platform',
     explain:
       "Another platform's watermark marks the video as already published elsewhere and lowers its reach.",
@@ -176,6 +190,7 @@ export function checkForeignWatermark(facts: MediaFacts): CheckResult[] {
 export function checkLetterbox(facts: MediaFacts): CheckResult[] {
   const base = {
     id: 'letterbox' as const,
+    severity: 'block' as const,
     expected: 'video fills the frame — no black bars',
     explain:
       'Empty space above or below the video makes the watched duration feel shorter than the real duration.',
@@ -199,6 +214,7 @@ export function checkLetterbox(facts: MediaFacts): CheckResult[] {
 export function checkSafeZone(facts: MediaFacts): CheckResult[] {
   const base = {
     id: 'safe_zone' as const,
+    severity: 'block' as const,
     expected: 'all on-screen text inside the safe area',
     explain:
       'Text outside the safe area is covered by platform buttons or cut off, so it never gets read.',
@@ -238,6 +254,7 @@ export function checkDuration(
   const limit = platform === 'instagram' ? REELS_MAX_SECONDS : TIKTOK_MAX_SECONDS;
   const base = {
     id: 'duration' as const,
+    severity: 'block' as const,
     expected: `at most ${limit}s`,
     explain: 'A clip outside the platform limit is trimmed or refused on upload.',
     rewriteHint: `Trim the clip to under ${limit} seconds.`,
@@ -262,6 +279,7 @@ export function checkDuration(
 export function checkDisclosure(facts: MediaFacts): CheckResult[] {
   const base = {
     id: 'disclosure' as const,
+    severity: 'block' as const,
     expected: `AI disclosure present and legible: "${DISCLOSURE_BURN_IN}"`,
     explain:
       'A significantly edited realistic clip carries a consumer disclosure. Permendag 19/2026 Pasal 47 prescribes no wording — what matters is that the disclosure is there and legible.',
@@ -320,11 +338,23 @@ export function verify(
   checks: CheckResult[];
   reasons: string[];
   blocking: CheckResult[];
+  warnings: CheckResult[];
   unverifiable: CheckResult[];
 } {
   const checks = checkAll(facts, platform);
-  const blocking = checks.filter((c) => c.verdict === 'fail' && !c.unverifiable);
-  const unverifiable = checks.filter((c) => c.verdict === 'fail' && c.unverifiable);
+  // A blocking failure stops the clip. A warning is reported but does not.
+  const blocking = checks.filter(
+    (c) => c.verdict === 'fail' && !c.unverifiable && c.severity === 'block',
+  );
+  const warnings = checks.filter(
+    (c) => c.verdict === 'fail' && c.severity === 'warn',
+  );
+  const unverifiable = checks.filter(
+    (c) => c.verdict === 'fail' && c.unverifiable && c.severity === 'block',
+  );
+  const unverifiableWarnings = checks.filter(
+    (c) => c.verdict === 'fail' && c.unverifiable && c.severity === 'warn',
+  );
   const reasons = checks.map((c) => `${c.id}: ${c.verdict} — ${c.measured}`);
 
   if (blocking.length) {
@@ -335,14 +365,15 @@ export function verify(
       checks,
       reasons,
       blocking,
+      warnings,
       unverifiable,
     };
   }
 
   if (unverifiable.length) {
-    // An unmeasured check is never a pass. It BLOCKS, and it is named as
-    // unmeasurable rather than reported as a defect — the clip might be
-    // perfect, but nobody proved it, and the record must say so.
+    // An unmeasured BLOCKING check is never a pass. It blocks, and it is
+    // named as unmeasurable rather than reported as a defect — the clip might
+    // be perfect, but nobody proved it, and the record must say so.
     return {
       passed: false,
       headline: `${unverifiable.length} check${
@@ -353,16 +384,24 @@ export function verify(
       checks,
       reasons,
       blocking,
+      warnings,
       unverifiable,
     };
   }
 
+  const warningNote = warnings.length
+    ? ` ${warnings.length} warning${warnings.length === 1 ? '' : 's'}: ${warnings
+        .map((c) => c.id)
+        .join(', ')}.`
+    : '';
+
   return {
     passed: true,
-    headline: 'All checks passed. The clip is ready to export.',
+    headline: `All blocking checks passed. The clip is ready to export.${warningNote}`,
     checks,
     reasons,
     blocking,
+    warnings,
     unverifiable,
   };
 }

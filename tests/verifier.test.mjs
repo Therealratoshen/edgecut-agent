@@ -97,12 +97,27 @@ test('MUTANT brand_watermark: a missing brand watermark is rejected', () => {
   assert.equal(verdictOf(result.checks, 'brand_watermark'), 'fail');
 });
 
-test('MUTANT foreign_watermark: a foreign platform watermark is rejected', () => {
+test('MUTANT foreign_watermark: a foreign platform watermark is reported', () => {
   const facts = goodFacts();
   facts.hasForeignWatermark = true;
   const result = verify(facts);
-  assert.equal(result.passed, false);
+
+  // It FAILS the check — the fact is a real defect — but it is a WARNING,
+  // not a block: the heuristic is not reliable enough to stop a good clip.
   assert.equal(verdictOf(result.checks, 'foreign_watermark'), 'fail');
+  assert.equal(result.warnings.length, 1);
+  assert.equal(result.blocking.length, 0);
+  assert.match(result.headline, /warning/);
+});
+
+test('a blocking failure still blocks the clip', () => {
+  const facts = goodFacts();
+  facts.hasForeignWatermark = true;
+  facts.hasBrandWatermark = false;
+  const result = verify(facts);
+  assert.equal(result.passed, false, 'the brand watermark check is blocking');
+  assert.equal(result.blocking.length, 1);
+  assert.equal(result.blocking[0].id, 'brand_watermark');
 });
 
 test('MUTANT letterbox: black bars are rejected', () => {
@@ -192,16 +207,16 @@ test('a null fact is treated as unmeasured, not as false', () => {
  * failure, and it must not be reported as a pass either — it is reported as
  * unknown, in a headline that says so.
  */
-test('an unmeasurable check blocks and is named, never silently passed', () => {
+test('an unmeasurable BLOCKING check blocks and is named, never silently passed', () => {
   const facts = goodFacts();
-  facts.hasForeignWatermark = null;
+  delete facts.hasDisclosure;
   const result = verify(facts);
 
   // It BLOCKS: an unmeasured check is never a pass.
   assert.equal(result.passed, false);
   assert.equal(result.blocking.length, 0, 'it is not reported as a defect');
   assert.equal(result.unverifiable.length, 1);
-  assert.equal(result.unverifiable[0].id, 'foreign_watermark');
+  assert.equal(result.unverifiable[0].id, 'disclosure');
 
   // And the headline says WHY, so it is not mistaken for a broken clip.
   assert.match(result.headline, /could not be measured/);

@@ -259,3 +259,30 @@ roughly 3–5 seconds for the model call.
 One bug this caught: writing the font to `/fonts/Roboto-Bold.ttf` fails with
 "FS error" — ffmpeg's in-memory filesystem does not create intermediate
 directories on write. The font goes to the filesystem root instead.
+
+## Verified end to end (Chrome, 2026-12-12, production)
+
+The deployed app at `edgecut-agent.vercel.app` was driven through the whole
+pipeline in a real browser:
+
+| stage | result |
+|---|---|
+| plan | MiniMax M2.5 returned a valid plan — `planner:minimax` |
+| edit | ffmpeg.wasm rendered 1080x1920 in ~14s, in the tab |
+| verify | **PASS — 7 checks** |
+| approve | provenance record signed and rendered |
+
+The verification panel, measured:
+
+```
+aspect_ratio      1080x1920 (ratio 0.5625)
+safe_zone         all text inside the safe area
+brand_watermark   brand watermark present
+letterbox         no letterbox detected
+duration          8.00s
+disclosure        disclosure present
+foreign_watermark no foreign platform watermark
+```
+
+Every one of those is a measurement of the rendered file, not a restatement
+of the plan. See the commit message for how three of them were wrong first.

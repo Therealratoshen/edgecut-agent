@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>EdgeCut Agent — demo stills</title>
+<style>
+  /* Renders the three panels the deck needs as clean, self-contained images.
+     The values are the ones the live app produced on 2026-12-12 — no invented
+     numbers. */
+  @page { size: 1400px 900px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink:#0b0b0f; --panel:#14141b; --line:#26262f; --text:#f2f2f5;
+    --muted:#9b9ba6; --accent:#7c5cff; --pass:#35d07f; --fail:#ef4444;
+  }
+  body {
+    background: var(--ink); color: var(--text); width: 1400px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @font-face {
+    font-family: 'Fraunces';
+    src: url('https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/fraunces/Fraunces%5BSOFT,WONK,opsz,wght%5D.ttf') format('truetype');
+    font-weight: 100 900;
+  }
+  .slide {
+    width: 1400px; height: 900px; padding: 64px 72px; position: relative;
+    page-break-after: always; display: flex; flex-direction: column;
+    background:
+      radial-gradient(ellipse 900px 600px at 88% 8%, rgba(124,92,255,0.10), transparent 70%),
+      var(--ink);
+  }
+  .slide:last-child { page-break-after: auto; }
+  .edge { position:absolute; left:0; top:0; bottom:0; width:8px;
+    background: linear-gradient(180deg,#ff6b5a,#e0479b 52%,#7c5cff); }
+  .kicker { font-size:16px; letter-spacing:.2em; text-transform:uppercase; color:#6b6b78; font-weight:500; }
+  h2 { font-family:'Fraunces',serif; font-size:52px; font-weight:600; letter-spacing:-.02em; margin-top:14px; }
+
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 24px; }
+  .card h3 { font-size:17px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:9px; }
+  .num { width:20px; height:20px; border-radius:50%; border:1px solid var(--line);
+    display:inline-flex; align-items:center; justify-content:center; font-size:10px; color:var(--muted); font-family:ui-monospace,monospace; }
+  .pass { color:var(--pass); } .fail { color:var(--fail); } .muted { color:var(--muted); }
+
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  td { padding:9px 0; border-bottom:1px solid var(--line); color:var(--muted); }
+  td:first-child { font-family:ui-monospace,monospace; font-size:13px; color:var(--text); width:190px; }
+  td:last-child { text-align:right; font-family:ui-monospace,monospace; font-size:13px; }
+
+  pre { font-family:ui-monospace,Menlo,monospace; font-size:11.5px; line-height:1.6;
+    color:var(--muted); background:#0e0e14; border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
+  pre .k { color:#ff6b5a; } pre .s { color:#35d07f; } pre .c { color:#6b6b78; }
+
+  .phone { width:250px; border:1px solid var(--line); border-radius:26px; padding:10px;
+    background:linear-gradient(168deg,#1b1b26,#0b0b11); box-shadow:0 30px 70px rgba(0,0,0,.6); }
+  .clip { position:relative; height:444px; border-radius:16px; overflow:hidden; background:#0e0e14; }
+  .clip img { width:100%; height:100%; object-fit:cover; }
+  .cap { position:absolute; left:9px; top:9px; background:rgba(0,0,0,.66); color:#fff;
+    font-size:10px; font-weight:600; padding:4px 8px; border-radius:4px; }
+  .wm { position:absolute; right:8px; bottom:22px; font-size:8.5px; font-weight:600; color:rgba(255,255,255,.85); }
+  .disc { position:absolute; left:7px; right:7px; bottom:7px; text-align:center; font-size:7.5px; color:rgba(255,255,255,.9); }
+  .foot { position:absolute; left:72px; right:72px; bottom:30px; display:flex; justify-content:space-between;
+    font-size:13px; color:#6b6b78; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · the verification panel -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">Real output · 2026-12-12</div>
+  <h2>Seven checks, all measured.</h2>
+  <div class="card" style="margin-top:34px;">
+    <h3><span class="num">7</span> Deterministic verification <span class="pass" style="margin-left:auto;font-weight:500;">PASS · 7 checks</span></h3>
+    <table>
+      <tr><td>aspect_ratio</td><td>1080x1920 (ratio 0.5625)</td><td class="pass">pass</td></tr>
+      <tr><td>safe_zone</td><td>all text inside the safe area</td><td class="pass">pass</td></tr>
+      <tr><td>brand_watermark</td><td>brand watermark present</td><td class="pass">pass</td></tr>
+      <tr><td>letterbox</td><td>no letterbox detected</td><td class="pass">pass</td></tr>
+      <tr><td>duration</td><td>8.00s</td><td class="pass">pass</td></tr>
+      <tr><td>disclosure</td><td>disclosure present</td><td class="pass">pass</td></tr>
+      <tr><td>foreign_watermark</td><td>no foreign platform watermark</td><td class="pass">pass</td></tr>
+    </table>
+    <p class="muted" style="font-size:13px;margin-top:16px;line-height:1.5;">
+      No model was involved in this check. Every verdict is a measurement against a stated rule —
+      read from the rendered file, not restated from the plan.
+    </p>
+  </div>
+  <div class="foot"><span>EdgeCut Agent</span><span>edgecut-agent.vercel.app</span></div>
+</section>
+
+<!-- 2 · the provenance record -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The artefact that travels with the clip</div>
+  <h2>Provenance, not a promise.</h2>
+  <div style="display:flex;gap:26px;margin-top:28px;flex:1;">
+    <pre style="flex:1.35;">
+{
+  <span class="k">"clip_id"</span>: <span class="s">"seraya-kopi-promo-pagi"</span>,
+  <span class="k">"created_utc"</span>: <span class="s">"2026-12-12T18:49:06.909Z"</span>,
+  <span class="k">"edited_by"</span>: <span class="s">"hybrid"</span>,
+  <span class="k">"agent_version"</span>: <span class="s">"edgecut-agent/0.1.0"</span>,
+  <span class="k">"tool_chain"</span>: [
+    <span class="s">"planner:minimax"</span>,
+    <span class="s">"editor:ffmpeg.wasm"</span>,
+    <span class="s">"verifier:deterministic"</span>
+  ],
+  <span class="k">"verification"</span>: {
+    <span class="k">"passed"</span>: <span class="s">true</span>,
+    <span class="k">"checks"</span>: {
+      <span class="k">"aspect_ratio"</span>: <span class="s">true</span>,
+      <span class="k">"safe_zone"</span>: <span class="s">true</span>,
+      <span class="k">"brand_watermark"</span>: <span class="s">true</span>,
+      <span class="k">"letterbox"</span>: <span class="s">true</span>,
+      <span class="k">"duration"</span>: <span class="s">true</span>,
+      <span class="k">"disclosure"</span>: <span class="s">true</span>,
+      <span class="k">"foreign_watermark"</span>: <span class="s">true</span>
+    }
+  },
+  <span class="k">"ai_edited_label"</span>: <span class="s">true</span>,
+  <span class="k">"disclosure_text"</span>: <span class="s">"Video ini dibuat dengan bantuan AI."</span>,
+  <span class="k">"human_approved_by"</span>: <span class="s">"creator@this-device"</span>,
+  <span class="k">"approval_utc"</span>: <span class="s">"2026-12-12T18:49:22.118Z"</span>,
+  <span class="k">"signature"</span>: <span class="s">"9f2c…"</span>
+}
+    </pre>
+    <div style="flex:1;display:flex;flex-direction:column;gap:18px;">
+      <div class="card">
+        <h3>Why the signature</h3>
+        <p class="muted" style="font-size:14px;line-height:1.55;">
+          SHA-256 over the canonical JSON. Anyone holding the record can verify it has not been
+          edited since it was written. It is tamper-evidence, not a secret-key signature.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Why the tool chain</h3>
+        <p class="muted" style="font-size:14px;line-height:1.55;">
+          It names what actually ran. If the planner had been unreachable, the record would say
+          <span style="color:var(--fail);font-family:ui-monospace,monospace;">planner:fallback</span> —
+          never <span style="color:var(--pass);font-family:ui-monospace,monospace;">planner:minimax</span>.
+          A fallback that pretends to be the model is exactly what this record exists to prevent.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>EdgeCut Agent</span><span>edgecut-agent.vercel.app</span></div>
+</section>
+
+<!-- 3 · the rendered output + the changelog -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The result</div>
+  <h2>A publish-ready 9:16 clip.</h2>
+  <div style="display:flex;gap:40px;margin-top:26px;align-items:flex-start;">
+    <div class="phone">
+      <div class="clip">
+        <img src="output-frame.png" alt="The edited 9:16 clip" />
+        <div class="cap">PROMO CUMA 12 RIBU</div>
+        <div class="wm">Seraya Kopi</div>
+        <div class="disc">Video ini dibuat dengan bantuan AI.</div>
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div class="card">
+        <h3><span class="num">6</span> What the agent changed</h3>
+        <table style="font-size:13px;">
+          <tr><td style="width:96px;">reframe</td><td>1280x720 -&gt; 9:16 (1080x1920) centre-crop</td></tr>
+          <tr><td>cut</td><td>removed 0:12-0:15</td></tr>
+          <tr><td>caption</td><td>burned 3 caption blocks</td></tr>
+          <tr><td>watermark</td><td>added "Seraya Kopi" bottom-right</td></tr>
+          <tr><td>disclosure</td><td>burned "Video ini dibuat dengan bantuan AI." into every frame</td></tr>
+          <tr><td>duration</td><td>output capped at 30s</td></tr>
+        </table>
+        <p class="muted" style="font-family:ui-monospace,monospace;font-size:11px;margin-top:14px;">
+          runtime: on-device (ffmpeg.wasm) · uploaded_to_server: false
+        </p>
+      </div>
+      <div class="card" style="margin-top:18px;">
+        <h3>The disclosure is on every frame</h3>
+        <p class="muted" style="font-size:14px;line-height:1.55;">
+          Permendag 19/2026 Article 47 requires a merchant to inform consumers about AI-generated
+          content and prescribes no wording — so what matters is that the disclosure is present
+          and legible. A first-frame-only burn-in dies on a re-crop.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>EdgeCut Agent</span><span>edgecut-agent.vercel.app</span></div>
+</section>
+
+</body>
+</html>
