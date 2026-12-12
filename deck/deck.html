@@ -101,11 +101,14 @@
   .clip {
     position: absolute; inset: 26px 26px 120px 26px;
     border-radius: 20px;
-    background:
-      radial-gradient(ellipse at 30% 22%, #f5c98a 0%, transparent 52%),
-      radial-gradient(ellipse at 74% 76%, #3f5f8a 0%, transparent 56%),
-      linear-gradient(165deg, #2b2438, #15121e);
+    background: #0e0e14;
     overflow: hidden;
+  }
+  /* The real rendered frame fills the mockup. object-fit keeps the 9:16
+     frame intact inside a box that is not quite 9:16. */
+  .clip img {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block;
   }
   .caption {
     position: absolute; left: 16px; top: 16px;
@@ -220,9 +223,9 @@
   </div>
   <div class="stage-wrap">
     <div class="clip">
-      <div class="caption">KOPI SUSU GULA AREN</div>
-      <div class="watermark">Seraya Kopi</div>
-      <div class="disclosure">Video ini dibuat dengan bantuan AI.</div>
+      <img src="output-frame.png" alt="A frame from the edited clip: the
+        caption, the brand watermark and the AI disclosure are burned in by
+        the pipeline" />
     </div>
     <div class="device-note">Rendered <b>in this browser</b>. The media never left it.</div>
   </div>
@@ -344,6 +347,63 @@
   <div class="foot"><span>03 — Architecture</span><span>Planner: MiniMax M2.5 · Editor: ffmpeg.wasm · Verifier: deterministic</span></div>
 </section>
 
+<!-- 5 · THE VERIFIED RESULT -->
+<section class="slide">
+  <div class="edge"></div>
+  <div class="kicker">The result, measured</div>
+  <h2>Seven checks. <span class="accent">Every one of them a measurement.</span></h2>
+  <div class="cols" style="margin-top:24px;">
+    <div class="col" style="flex:1.15;">
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <span style="font-size:19px;font-weight:600;">Deterministic verification</span>
+          <span style="font-size:15px;color:#35d07f;">PASS · 7 checks</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:18px;">
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;width:200px;">aspect_ratio</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">1080x1920 (ratio 0.5625)</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">safe_zone</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">all text inside the safe area</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">brand_watermark</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">brand watermark present</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">letterbox</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">no letterbox detected</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">duration</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">5.00s</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">disclosure</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">disclosure present</td></tr>
+          <tr><td style="padding:8px 0;border-bottom:1px solid var(--line);font-family:ui-monospace,monospace;font-size:15px;color:#f4f4f7;">foreign_watermark</td><td style="padding:8px 0;border-bottom:1px solid var(--line);color:#a0a0ad;">no foreign platform watermark</td></tr>
+        </table>
+        <p style="font-size:16px;color:#6b6b78;margin-top:16px;line-height:1.5;">
+          No model was involved in this check. Every verdict is a measurement against a
+          stated rule — read from the rendered file, not restated from the plan.
+        </p>
+      </div>
+    </div>
+    <div class="col">
+      <div style="border-left:2px solid var(--line);padding-left:26px;">
+        <div style="font-size:22px;color:#f4f4f7;font-weight:600;margin-bottom:8px;">Measured, not asserted</div>
+        <div class="stat-l" style="margin-top:0;">
+          The safe-zone, brand-watermark and disclosure checks read a
+          <b style="color:#f4f4f7;">probe render</b>: the same text layers over solid
+          black, where every lit pixel is text. A check that restates the plan is a log,
+          not a gate.
+        </div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:26px;margin-top:28px;">
+        <div style="font-size:22px;color:#f4f4f7;font-weight:600;margin-bottom:8px;">It found real bugs</div>
+        <div class="stat-l" style="margin-top:0;">
+          It caught a font path that failed every render, a watermark check that meant
+          two opposite things, and an ascender offset that pushed 5.8% of the text
+          outside the safe area. Each one was found by the check, not by inspection.
+        </div>
+      </div>
+      <div style="border-left:2px solid var(--line);padding-left:26px;margin-top:28px;">
+        <div style="font-size:22px;color:#f4f4f7;font-weight:600;margin-bottom:8px;">The whole edit takes 14 seconds</div>
+        <div class="stat-l" style="margin-top:0;">
+          Measured in Chrome, on the page, in wasm: core load 0.7s, render 13.3s,
+          2.7MB output. The plan adds 3–5s for the model call.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>05 — Verified result</span><span>Live output, 2026-12-12 · 38 negative-control tests</span></div>
+</section>
+
 <!-- 5 · ORIGINALITY + COMPETITIVE ANALYSIS (rubric requires this) -->
 <section class="slide">
   <div class="edge"></div>
@@ -405,7 +465,7 @@
       one with provenance. We are the one that makes the artefact.
     </p>
   </div>
-  <div class="foot"><span>04 — Competitive analysis</span><span>Sources: lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon — captured 2026-12-12</span></div>
+  <div class="foot"><span>06 — Competitive analysis</span><span>Sources: lablab.build/ai-hackathons/agent-stack-48-ai-agents-hackathon — captured 2026-12-12</span></div>
 </section>
 
 <!-- 6 · MARKET + BUSINESS VALUE -->
@@ -437,7 +497,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span>05 — Market</span><span>Sources: capcut.com/pricing, opus.pro/pricing, klap.app/pricing, buffer.com/pricing, metricool.com/pricing — captured 2026-12-10</span></div>
+  <div class="foot"><span>07 — Market</span><span>Sources: capcut.com/pricing, opus.pro/pricing, klap.app/pricing, buffer.com/pricing, metricool.com/pricing — captured 2026-12-10</span></div>
 </section>
 
 <!-- 7 · THE DIFFERENTIATOR: verifiable provenance -->
@@ -498,7 +558,7 @@
       </div>
     </div>
   </div>
-  <div class="foot"><span>06 — Provenance</span><span>Permendag 19/2026 · TikTok AI-label policy, effective 2026-09-24</span></div>
+  <div class="foot"><span>08 — Provenance</span><span>Permendag 19/2026 · TikTok AI-label policy, effective 2026-09-24</span></div>
 </section>
 
 <!-- 8 · ROADMAP + ASK -->
@@ -541,7 +601,7 @@
       </p>
     </div>
   </div>
-  <div class="foot"><span>07 — Roadmap</span><span>edgecut-agent.vercel.app · github.com/Therealratoshen/edgecut-agent</span></div>
+  <div class="foot"><span>09 — Roadmap</span><span>edgecut-agent.vercel.app · github.com/Therealratoshen/edgecut-agent</span></div>
 </section>
 
 </body>
